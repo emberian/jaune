@@ -539,7 +539,7 @@ theorem classifyConsolidation_ignored_of_unauthorized {cfg : Config} {state : Be
     (hbad : ¬ (hasExecutionWithdrawalCredential v = true ∧
       v.withdrawal_credentials.toBytes.drop 12 = cr.source_address.toBytes)) :
     ∃ r, o = .ignored r := by
-  by_contra hno
+  apply Classical.byContradiction; intro hno
   have hno' : ∀ r, o ≠ .ignored r := fun r hr => hno ⟨r, hr⟩
   obtain ⟨j, w, hj, hw, hex, haddr, -⟩ := classifyConsolidation_authorized h hno'
   rw [hi] at hj

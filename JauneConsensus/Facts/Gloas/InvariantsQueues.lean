@@ -313,10 +313,11 @@ theorem processWithdrawals_withdrawalQueue {s s' : GloasState P}
           ex.processed_builder_withdrawals_count)
         ex.processed_partial_withdrawals_count) := by
       refine ⟨⟨ex.processed_builder_withdrawals_count.toNat, ?_⟩, rfl⟩
-      simp [JauneConsensus.Gloas.updatePendingPartialWithdrawals,
+      simp only [JauneConsensus.Gloas.updatePendingPartialWithdrawals,
         JauneConsensus.Gloas.updateBuilderPendingWithdrawals,
         JauneConsensus.Gloas.updatePayloadExpectedWithdrawals, ProgressiveListOnSpine.ofArray,
-        Array.toList_extract]
+        Array.toList_extract, List.extract]
+      exact List.take_of_length_le (by simp)
     exact withdrawalQueue.trans q1 (withdrawalQueue.trans q2 (withdrawalQueue.trans q5 (withdrawalQueue.trans q6 q7)))
 
 end JauneConsensus.Facts.Gloas.Invariant

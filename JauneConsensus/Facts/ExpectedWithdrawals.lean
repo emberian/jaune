@@ -848,8 +848,8 @@ theorem firstLoop_emissions (state : BeaconState P f)
                     if avail < x.amount then avail else x.amount⟩ : Withdrawal)]).length =
                     b.2.1.toList.length + 1 := by simp
                 have hiLT : i < b.2.1.toList.length + 1 := by
-                  by_contra hc
-                  push_neg at hc
+                  apply Classical.byContradiction; intro hc
+                  have hc : b.2.1.toList.length + 1 ≤ i := by omega
                   have hnone : (b.2.1.toList ++ [(⟨b.1, x.validator_index, addr,
                     if avail < x.amount then avail else x.amount⟩ : Withdrawal)])[i]? = none :=
                     List.getElem?_eq_none (by omega)
@@ -1076,8 +1076,8 @@ theorem firstLoop_emissions (state : BeaconState P f)
     · intro w hmem
       obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
       have hiLT : i < s1.2.1.toList.length := by
-        by_contra hc
-        push_neg at hc
+        apply Classical.byContradiction; intro hc
+        have hc : s1.2.1.toList.length ≤ i := by omega
         have hnone : s1.2.1.toList[i]? = none := List.getElem?_eq_none hc
         rw [hi] at hnone
         cases hnone

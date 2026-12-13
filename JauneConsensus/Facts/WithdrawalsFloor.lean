@@ -143,8 +143,8 @@ theorem epoch_lt_far (state : BeaconState P f) (epoch : U64)
     rw [hdivNat, hspeNat]
     exact Nat.div_mul_le_self _ _
   rw [hfar]
-  by_contra hcon
-  push_neg at hcon
+  apply Classical.byContradiction; intro hcon
+  have hcon : 2 ^ 64 - 1 ≤ epoch.toNat := by omega
   have hEq : epoch.toNat = 2 ^ 64 - 1 := by omega
   rw [hEq] at hMulLe
   omega
@@ -842,7 +842,7 @@ theorem foldlM_balances (l : List Withdrawal) (st mid : BeaconState P f)
     have hLen : mid.balances.toArray.size = st.balances.toArray.size := by omega
     refine ⟨hLen, fun j b0 bMid h0 h1 => ?_⟩
     have hjLt : j < st.balances.toArray.size := by
-      by_contra hcon
+      apply Classical.byContradiction; intro hcon
       have hle : st.balances.toArray.size ≤ j := Nat.le_of_not_gt hcon
       have hNone := Array.getElem?_eq_none hle
       rw [hNone] at h0
@@ -993,7 +993,7 @@ theorem processWithdrawals_balances_toArray (st : BeaconState P f) (payload : Ex
     rfl
   intro j b0 b1 h0 h1
   have hjLt : j < st.balances.toArray.size := by
-    by_contra hcon
+    apply Classical.byContradiction; intro hcon
     have hle : st.balances.toArray.size ≤ j := Nat.le_of_not_gt hcon
     have hNone := Array.getElem?_eq_none hle
     rw [hNone] at h0

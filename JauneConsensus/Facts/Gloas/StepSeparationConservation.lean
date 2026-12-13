@@ -463,13 +463,13 @@ theorem exists_register_of_not {ccfg : Config} {bls : Bool} {i : Nat} :
   | [], _, h => absurd trivial h
   | _ :: _, [], h => absurd trivial h
   | m :: tr, r :: rs, h => by
-    simp only [NoRegisterAt, not_and_or] at h
-    rcases h with h | h
-    · simp only [not_forall, not_not] at h
-      obtain ⟨a, ha⟩ := h
+    by_cases h1 : ∀ a : U64, classifyBuilderDeposit ccfg bls m r ≠ .ok (.register i a)
+    · have h2 : ¬ NoRegisterAt ccfg bls i tr rs := fun h2 => h ⟨h1, h2⟩
+      obtain ⟨k, m', r', a, h1', h2', h3'⟩ := exists_register_of_not tr rs h2
+      exact ⟨k + 1, m', r', a, h1', h2', h3'⟩
+    · simp only [Classical.not_forall, not_not] at h1
+      obtain ⟨a, ha⟩ := h1
       exact ⟨0, m, r, a, rfl, rfl, ha⟩
-    · obtain ⟨k, m', r', a, h1, h2, h3⟩ := exists_register_of_not tr rs h
-      exact ⟨k + 1, m', r', a, h1, h2, h3⟩
 
 /-- A list's mapped sum is the sum over any number of positions covering it, `0` past its end. -/
 theorem sum_map_eq_range {β : Type} (g : β → Nat) :
@@ -478,7 +478,10 @@ theorem sum_map_eq_range {β : Type} (g : β → Nat) :
         | some c => g c
         | none => 0)).sum
   | [], n, _ => by
-    simp
+    simp only [List.map_nil, List.sum_nil, List.getElem?_nil]
+    induction n with
+    | zero => rfl
+    | succ n ih => simp [List.range_succ, ← ih]
   | c :: l, 0, h => by simp at h
   | c :: l, n + 1, h => by
     rw [List.range_succ_eq_map]
@@ -564,7 +567,7 @@ theorem GloasStepView.registry_shape {cfg : ChainConfig} {ccfg : Config} {bls : 
         · have hji : j ≠ i := fun hji => by rw [hji, hI] at hc; cases hc
           rw [hoth i (Ne.symm hji)]; exact hI) _ hnD hsE _ _ hlastE
     have : (traceLast V.postSlots trE).builders.toArray.size ≤ i := by
-      by_contra hlt
+      apply Classical.byContradiction; intro hlt
       rw [Array.getElem?_eq_getElem (by omega)] at hnE; cases hnE
     exact Array.getElem?_eq_none (by omega)
 

@@ -1,3 +1,4 @@
+import Lean.Elab.Tactic
 import Jaune.MessageCall.Totality
 import Jaune.Instructions.LogFacts
 import Jaune.Instructions.ReadFacts

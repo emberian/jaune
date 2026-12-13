@@ -1,4 +1,3 @@
-import Batteries.Tactic.OpenPrivate
 import Jaune.MessageCall.Plain
 
 /-! The KECCAK256 row computes the reference digest (goal `jaune-shape-and-names-v1`, G2b, unit
@@ -8,8 +7,6 @@ The Memory row's `digest` effect absorbs the memory backing array in place
 (`keccakReadRun`). These facts tie it to `Bytes.keccak` of the slice `Memory.read` returns,
 with no fork, stack, gas, well-formedness or success premise: the checked counterpart of the
 original-run `Jaune.PlainOp.runCore_keccak256_eq_reference`. -/
-
-open private keccakReadRun keccakReadRun_data_eq from Jaune.Machine
 
 namespace Jaune
 

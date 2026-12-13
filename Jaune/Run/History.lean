@@ -132,10 +132,9 @@ theorem extend_map_now (hist : History) (block : Block) :
   · rename_i err rejected
     exact rejected.symm
   · rename_i post accepted
-    trans Except.ok post
-    · change Except.ok (Block.Run.ofRunBlock accepted).val.post = Except.ok post
-      rw [(Block.Run.ofRunBlock accepted).property.2.2]
-    · exact accepted.symm
+    refine Eq.trans ?_ accepted.symm
+    change Except.ok (Block.Run.ofRunBlock accepted).val.post = Except.ok post
+    rw [(Block.Run.ofRunBlock accepted).property.2.2]
 
 def roots (hist : History) : List Root := hist.runs.flatMap fun r => r.body.roots
 

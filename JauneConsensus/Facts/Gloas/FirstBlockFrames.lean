@@ -710,7 +710,7 @@ theorem crossing_builders_eq
       have rp := routedSum_validatorPhase (getPendingPartialWithdrawals_inRange _ _ _ _ e2) vb bi
       have rv := routedSum_validatorPhase (getValidatorsSweepWithdrawals_inRange _ _ _ _ e4) vb bi
       have hsw0 : sw.size = 0 := by
-        by_contra hne
+        apply Classical.byContradiction; intro hne
         obtain ⟨bj, bb', e, he, -, hbj, hle, -⟩ :=
           getBuildersSweepWithdrawals_provenance e3 0 (by omega)
         rw [hfar2 _ _ hbj] at hle
@@ -732,7 +732,7 @@ theorem crossing_builders_eq
     | some x =>
       have hi : i < 2 ^ 40 := lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb).1 bb
       obtain ⟨bi, hbi⟩ := (U64.ofNat?_ok_iff (site := "BuilderIndex")).mpr
-        (lt_trans hi (by norm_num))
+        (lt_trans hi (by decide))
       have hbn : bi.toNat = i := U64.toNat_ofNat? hbi
       subst hbn
       obtain ⟨x', hx', hxe, hbal⟩ := applyWithdrawals_builder_balance ht bb hb

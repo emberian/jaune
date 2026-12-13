@@ -78,7 +78,7 @@ theorem LogRow.step_error {row : LogRow} {ctx : CallContext} {m out : Machine}
     simp only [h1] at h
     cases h
     obtain ⟨rfl, hs, rfl⟩ := InstructionStep.popToNat_eq_error h1
-    exact Or.inl ⟨rfl, by simp [hs], rfl⟩
+    exact Or.inl ⟨rfl, by simp [hs]; omega, rfl⟩
   | ok p1 =>
     obtain ⟨offset, m1⟩ := p1
     obtain ⟨w1, t1, hs1, rfl, rfl⟩ := InstructionStep.popToNat_eq_ok h1

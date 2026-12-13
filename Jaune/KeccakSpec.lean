@@ -268,7 +268,13 @@ def ofLanes (ws : Vector UInt64 25) : State :=
 theorem A_toState (a : Fin 5 → Fin 5 → Fin 64 → Bool) (x y : Fin 5) (z : Fin 64) :
     A (toState a) x y z = a x y z := by
   simp only [A, toState, w, Vector.getElem_ofFn]
-  congr 1 <;> [skip; skip; skip] <;> ext <;> simp <;> omega
+  have hx : (⟨(64 * (5 * y.val + x.val) + z.val) / 64 % 5, by omega⟩ : Fin 5) = x := by
+    ext; dsimp; omega
+  have hy : (⟨(64 * (5 * y.val + x.val) + z.val) / 320, by omega⟩ : Fin 5) = y := by
+    ext; dsimp; omega
+  have hz : (⟨(64 * (5 * y.val + x.val) + z.val) % 64, by omega⟩ : Fin 64) = z := by
+    ext; dsimp; omega
+  rw [hx, hy, hz]
 
 theorem leftRotation_getLsbD (v : UInt64) (n : Nat) (hn : n < 64) (z : Fin 64) :
     (KECCAK.UInt64.leftRotation v n).toBitVec.getLsbD z.val =
@@ -315,7 +321,7 @@ theorem theta_ofLanes (v : Vector UInt64 25) :
   all_goals rfl
 
 theorem fin64_sub_zero (z : Fin 64) : z - 0 = z := by
-  ext; simp
+  ext; simp [Fin.sub_def, Nat.mod_eq_of_lt z.isLt]
 
 /-- The ρ offsets of FIPS 202 Table 2, reduced mod 64, indexed by `x + 5y`.
 Proof-side only: the specification computes them with Algorithm 2's loop, and
@@ -344,7 +350,7 @@ theorem rhoPi_ofLanes (v : Vector UInt64 25) :
   simp only [A_toState, A_ofLanes]
   rcases x with ⟨_ | _ | _ | _ | _ | x, hx⟩ <;>
     rcases y with ⟨_ | _ | _ | _ | _ | y, hy⟩ <;> try omega
-  all_goals simp [leftRotation_getElem, rhoOffset]
+  all_goals simp [leftRotation_getElem, rhoOffset, fin64_sub_zero]
   all_goals rfl
 
 theorem chi_ofLanes (v : Vector UInt64 25) :
@@ -358,7 +364,7 @@ theorem chi_ofLanes (v : Vector UInt64 25) :
   simp only [A_ofLanes]
   rcases x with ⟨_ | _ | _ | _ | _ | x, hx⟩ <;>
     rcases y with ⟨_ | _ | _ | _ | _ | y, hy⟩ <;> try omega
-  all_goals simp
+  all_goals (simp; try rfl)
 
 /-- Algorithm 5 and 6's round constants agree, bit for bit, with the kernel's
 `rndc` table. Decided by evaluating the LFSR in the kernel. -/
@@ -580,7 +586,7 @@ theorem ofLanes_final (ws : Vector UInt64 25) (S : State) (pend bs : Bytes)
     simp only [h16, hw, ↓reduceIte, UInt64.toBitVec_xor, BitVec.getLsbD_xor, hn',
       ofBytes_getLsbD _ _ _ _ _ _ _ _ _ hz, hu' _ hz, byteStringBit_one, shift_getLsbD _ hz]
   all_goals
-    split_ifs <;>
+    (repeat split) <;>
     simp (disch := omega) [byteStringBit_of_le, decide_eq_true, decide_eq_false]
   all_goals first
     | omega
@@ -836,7 +842,7 @@ theorem run_eq (n : Nat) : ∀ (bs : Bytes), bs.length ≤ n → ∀ (wc : Fin 1
         exact (xorState_nil _).symm
       rw [ih rest hrest _ _ _ [] rfl hS]
       have hQ : (h2b (pend ++ [b0, b1, b2, b3, b4, b5, b6, b7])).length = 1088 := by
-        rw [length_h2b]; simp [hp]
+        rw [length_h2b]; simp [hp]; rfl
       have hlen : 8 * ((pend ++ [b0, b1, b2, b3, b4, b5, b6, b7]) ++ rest).length =
           8 * ([] ++ rest).length + 1088 := by simp [hp]; omega
       rw [hlen, pad101_shift, h2b_append (pend ++ _), List.append_assoc, absorb_block _ _ _ hQ,

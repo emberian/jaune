@@ -273,7 +273,7 @@ namespace Jaune
 /-- A block check that passes compared the header's state root against the computed one. -/
 theorem Block.check_stateRoot {header : Header} {c : Block.Commitments}
     (h : Block.check header c = .ok ()) : c.stateRoot = header.stateRoot := by
-  by_contra hne
+  apply Classical.byContradiction; intro hne
   revert h
   unfold Block.check Block.checkCommitments
   by_cases h1 : c.gasUsed ≠ header.gasUsed <;>

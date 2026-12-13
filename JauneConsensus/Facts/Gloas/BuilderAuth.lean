@@ -888,7 +888,7 @@ theorem processBuilderDepositRequest_created {ctx : Context} (hbls : ctx.blsActi
   | register j a =>
     obtain ⟨addr, e, haddr, he, hat, _, hne, _⟩ := hreg j a rfl
     have hij : i = j := by
-      by_contra hij
+      apply Classical.byContradiction; intro hij
       exact hcr2 (by rw [hne i hij])
     subst hij
     obtain ⟨_, _, _, hm⟩ := classifyBuilderDeposit_meaning hco

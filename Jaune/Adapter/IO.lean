@@ -5,6 +5,7 @@
 -- reader are used only by `Main.lean`, `Jaune/T8n.lean` and `TraceMain.lean`.
 -- Relocated unchanged from `Jaune/Basic.lean`, goal `jaune-shape-and-names-v1`,
 -- unit W0, so that the specification module holds no runner code.
+import Lean.Data.Json
 import Jaune.Basic
 
 namespace Jaune

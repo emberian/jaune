@@ -41,7 +41,7 @@ theorem Nat.toBytes.go_toNat :
     have hm : (((n + 1) % 256).toUInt8).toNat = (n + 1) % 256 := by
       simp [Nat.toUInt8]
     rw [hm, List.length_cons, Nat.pow_succ, ← Nat.add_assoc]
-    conv_rhs => rw [← Nat.div_add_mod (n + 1) 256]
+    conv => rhs; rw [← Nat.div_add_mod (n + 1) 256]
     simp only [Nat.add_mul, Nat.mul_assoc]
     rw [Nat.mul_comm (256 ^ List.length acc) 256, Nat.mul_left_comm]
 termination_by n => n
@@ -59,8 +59,8 @@ theorem Nat.toBytes.go_append :
     ∀ (n : Nat) (acc : Bytes), Nat.toBytes.go acc n = Nat.toBytes.go [] n ++ acc
   | 0, acc => by simp [Nat.toBytes.go]
   | n + 1, acc => by
-    conv_lhs => rw [Nat.toBytes.go]
-    conv_rhs => rw [Nat.toBytes.go]
+    conv => lhs; rw [Nat.toBytes.go]
+    conv => rhs; rw [Nat.toBytes.go]
     rw [Nat.toBytes.go_append ((n + 1) / 256) (((n + 1) % 256).toUInt8 :: acc),
       Nat.toBytes.go_append ((n + 1) / 256) [((n + 1) % 256).toUInt8]]
     simp

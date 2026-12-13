@@ -130,7 +130,7 @@ theorem sweep_routed_le {st : Gloas.BeaconState P} {idx : U64} {prior sw : Array
   have prov := getBuildersSweepWithdrawals_provenance h
   suffices H : ∀ k, k ≤ sw.size → routedSum bi (prior.toList ++ sw.toList.take k) ≤ b.balance.toNat by
     have := H sw.size le_rfl
-    rwa [show sw.toList.take sw.size = sw.toList by simp] at this
+    rwa [List.take_of_length_le (by simp : sw.toList.length ≤ sw.size)] at this
   intro k
   induction k with
   | zero => intro _; simpa using hprior
@@ -904,7 +904,7 @@ theorem GloasStepView.payment_fate
         exact Or.inr ⟨hemp, hpos, hnpos⟩
       · left; rw [hoth j hji]; exact hp
   rcases hs1 with hs1 | hs1
-  swap
+  rotate_left 1
   · exact Or.inl ⟨s1, h1, hs1⟩
   right
   obtain ⟨_, _, hm2⟩ := processBlockHeader_post h2
@@ -923,7 +923,7 @@ theorem GloasStepView.payment_fate
       · left; rw [hoth j hjk]; exact hs3
     · left; rw [hpz hv]; exact hs3
   rcases hs4 with hs4 | hs4
-  swap
+  rotate_left 1
   · exact Or.inr (Or.inr hs4)
   have f5 := processRandao_invariantFrame _ _ _ _ h5
   have f6 := processEth1Data_invariantFrame _ _ _ h6

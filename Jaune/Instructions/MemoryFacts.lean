@@ -3,8 +3,6 @@ import Jaune.Instructions.WordFacts
 
 /-! Laws and bridges of the Memory family. -/
 
-open private keccakReadRun from Jaune.Machine
-
 namespace Jaune
 
 open Jaune

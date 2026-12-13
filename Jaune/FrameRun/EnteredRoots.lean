@@ -593,7 +593,7 @@ theorem Block.BodyRecord.roots_entered {fork : Fork} {parent : BlockChain} {bloc
 theorem checkGasLimit_lt {gasLimit parentGasLimit : Nat}
     (h : checkGasLimit gasLimit parentGasLimit = .ok ()) : gasLimit < gasLimitMaximum := by
   unfold checkGasLimit at h
-  by_contra hc
+  apply Classical.byContradiction; intro hc
   have hge : gasLimit ≥ gasLimitMaximum := by omega
   simp [hge, bind, Except.bind] at h
 

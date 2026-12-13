@@ -606,7 +606,7 @@ theorem SstoreRow.ofRules_gasCost_pos (rules : ForkRules) (hacc : rules.access.V
   | some state =>
     dsimp only
     unfold sstoreAmsterdamGasCost Gas.coldSloadCost Gas.warmStorageReadCost
-    split_ifs <;> omega
+    repeat (first | split | omega)
 
 theorem SstoreRow.ofRules_fork_gasCost_pos (f : Fork) :
     ∀ isCold newVal origVal currVal,

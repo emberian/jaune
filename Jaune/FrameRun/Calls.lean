@@ -337,7 +337,7 @@ private theorem callsFrom_path {r out} (t : Frame.Run r (.exit out)) (path kept 
       ∀ c ∈ l, path ++ [k] <+: c.site.path := by
     intro l k h c hc
     rcases h c hc with h | ⟨j, _, hj⟩
-    · rw [h]
+    · rw [h]; exact List.prefix_refl _
     · exact (List.prefix_append _ _).trans hj
   have later : ∀ (l : List Call),
       (∀ c ∈ l, c.site.path = path ∨ ∃ k, counter + 1 ≤ k ∧ path ++ [k] <+: c.site.path) →
@@ -382,7 +382,7 @@ termination_by sizeOf t
 private theorem ne_of_child_prefix {path p : List Nat} {k : Nat} (h : path ++ [k] <+: p) : p ≠ path := by
   intro hp
   have := h.length_le
-  simp [hp] at this
+  simp [hp] at this; omega
 
 private theorem prefix_counter_eq {path p : List Nat} {j k : Nat} (hj : path ++ [j] <+: p)
     (hk : path ++ [k] <+: p) : j = k := by
@@ -403,7 +403,7 @@ private theorem callsFrom_index {r out} (t : Frame.Run r (.exit out)) (path kept
     refine List.filter_eq_nil_iff.mpr fun c hc => ?_
     have hp : path ++ [k] <+: c.site.path := by
       rcases h c hc with h | ⟨j, _, hj⟩
-      · rw [h]
+      · rw [h]; exact List.prefix_refl _
       · exact (List.prefix_append _ _).trans hj
     simpa using ne_of_child_prefix hp
   -- Below the caller's path, a child's calls and the later calls never share a path.
@@ -420,7 +420,7 @@ private theorem callsFrom_index {r out} (t : Frame.Run r (.exit out)) (path kept
     obtain ⟨hc, hcp⟩ := hc
     have h1 : path ++ [k] <+: p := by
       rcases hl c hc with h | ⟨j, _, hj⟩
-      · rw [← hcp, h]
+      · rw [← hcp, h]; exact List.prefix_refl _
       · rw [← hcp]; exact (List.prefix_append _ _).trans hj
     refine List.filter_eq_nil_iff.mpr fun d hd hdp => ?_
     rw [decide_eq_true_eq] at hdp

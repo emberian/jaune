@@ -123,7 +123,8 @@ theorem processOperations_split (ctx : Context) (st : BeaconState P f) (body : B
     | ok x =>
       rw [show (Except.ok x : Fallible U64) = pure x from rfl]
       simp only [pure_bind]
-      split_ifs <;> simp only [bind_assoc, pure_bind, ok_bind']
+      repeat' split
+      all_goals simp only [bind_assoc, pure_bind, ok_bind']
   · simp only [ite_true, bind_assoc, pure_bind, ok_bind']
 
 /-! ## The trace of the withdrawal-requests fold -/
@@ -455,7 +456,8 @@ theorem preRequests_eq_preDeposits_fold (ctx : Context) (st : BeaconState P f)
     | ok x =>
       rw [show (Except.ok x : Fallible U64) = pure x from rfl]
       simp only [pure_bind]
-      split_ifs <;> simp only [bind_assoc, ok_bind', bind_pure]
+      repeat' split
+      all_goals simp only [bind_assoc, ok_bind', bind_pure]
   · simp only [ite_true, bind_assoc, ok_bind', bind_pure]
 
 /-- `postRequests` is `foldConsolidationRequests` (Electra and Fulu). -/

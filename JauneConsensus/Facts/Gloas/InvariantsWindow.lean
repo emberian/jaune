@@ -114,7 +114,8 @@ theorem processBlock_noLiveWeight (hdel : 1 ≤ P.MIN_ATTESTATION_INCLUSION_DELA
   obtain ⟨c7, _, hp7⟩ := processOperations_operations _ _ _ _ _ h7
   have f8 := processSyncAggregate_invariantFrame _ _ _ _ h8
   have hs6 : s6.slot = s.slot := by rw [f6.2.2.2.2.2.2.1, f5.2.2.2.2.2.2.1, hs4, hs3]
-  set K := P.SLOTS_PER_EPOCH + s.slot.toNat % P.SLOTS_PER_EPOCH with hK
+  let K := P.SLOTS_PER_EPOCH + s.slot.toNat % P.SLOTS_PER_EPOCH
+  have hK : K = P.SLOTS_PER_EPOCH + s.slot.toNat % P.SLOTS_PER_EPOCH := rfl
   -- the current slot's entry before the bid is empty
   have e0 : s.builder_pending_payments.toArray[K]? =
       some JauneConsensus.Gloas.BuilderPendingPayment.empty := by

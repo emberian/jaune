@@ -20,81 +20,81 @@ instance {n} : OfNat Address n := ⟨n.toAddress⟩
 /-- The greatest address. -/
 def Address.max : Address := ⟨-1, -1, -1⟩
 
-lemma toNat_toUInt16 {n : ℕ} : UInt16.toNat n.toUInt16 = n ↾ 16 := UInt16.toNat_ofNat
-lemma toNat_toUInt32 {n : ℕ} : UInt32.toNat n.toUInt32 = n ↾ 32 := UInt32.toNat_ofNat
-lemma toNat_toUInt64 {n : ℕ} : UInt64.toNat (n.toUInt64) = n ↾ 64 := UInt64.toNat_ofNat
+theorem toNat_toUInt16 {n : ℕ} : UInt16.toNat n.toUInt16 = n ↾ 16 := UInt16.toNat_ofNat
+theorem toNat_toUInt32 {n : ℕ} : UInt32.toNat n.toUInt32 = n ↾ 32 := UInt32.toNat_ofNat
+theorem toNat_toUInt64 {n : ℕ} : UInt64.toNat (n.toUInt64) = n ↾ 64 := UInt64.toNat_ofNat
 
-lemma Nat.lowBits_lowBits_of_le {k m n : Nat} (le : m ≤ n) :
+theorem Nat.lowBits_lowBits_of_le {k m n : Nat} (le : m ≤ n) :
     (k ↾ m) ↾ n = k ↾ m := mod_mod_of_dvd' <| Nat.pow_dvd_pow _ le
 
-lemma Nat.lowBits_lowBits_of_ge {k m n : Nat} (ge : m ≥ n) :
+theorem Nat.lowBits_lowBits_of_ge {k m n : Nat} (ge : m ≥ n) :
     (k ↾ m) ↾ n = k ↾ n := mod_mod_of_dvd _ <| Nat.pow_dvd_pow _ ge
 
-lemma Nat.clearLowBits_or_lowBits (a b : Nat) : a ↿ b ||| a ↾ b = a := by
+theorem Nat.clearLowBits_or_lowBits (a b : Nat) : a ↿ b ||| a ↾ b = a := by
   simp only [Nat.clearLowBits, Nat.lowBits]
   rw [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
   rw [← @Nat.add_eq_or b, Nat.div_add_mod']
   · apply Nat.dvd_mul_left
   · apply Nat.mod_lt _ (Nat.pow_pos _); omega
 
-lemma Nat.or_eq_lowBits_add {k m n : Nat} :
+theorem Nat.or_eq_lowBits_add {k m n : Nat} :
     (k >>> n ↾ m) <<< n ||| k ↾ n = k ↾ (m + n) := by
   rw [← @Nat.lowBits_add_shiftRight k m n]
   rw [← @Nat.lowBits_lowBits_of_ge k (m + n) n (by omega)]
   apply Nat.clearLowBits_or_lowBits
 
-lemma toNat_toU128 (n : Nat) : n.toU128.toNat = n ↾ 128 := by
+theorem toNat_toU128 (n : Nat) : n.toU128.toNat = n ↾ 128 := by
   simp only [Nat.toU128, U128.toNat]; rw [toNat_toUInt64, toNat_toUInt64]
   apply Nat.or_eq_lowBits_add
 
-lemma Nat.toNat_toAddress (n : Nat) : n.toAddress.toNat = n ↾ 160 := by
+theorem Nat.toNat_toAddress (n : Nat) : n.toAddress.toNat = n ↾ 160 := by
   simp only [Nat.toAddress, Address.toNat]; rw [toNat_toUInt32, toNat_toU128]
   apply Nat.or_eq_lowBits_add
 
-lemma toUInt32_toNat {x : UInt32} : x.toNat.toUInt32 = x := UInt32.ofNat_toNat
+theorem toUInt32_toNat {x : UInt32} : x.toNat.toUInt32 = x := UInt32.ofNat_toNat
 
-lemma toUInt64_or (a b : Nat) : (a ||| b).toUInt64 = a.toUInt64 ||| b.toUInt64 :=
+theorem toUInt64_or (a b : Nat) : (a ||| b).toUInt64 = a.toUInt64 ||| b.toUInt64 :=
   UInt64.ofNat_or a b
 
-lemma U128.or_eq (x y : U128) :
+theorem U128.or_eq (x y : U128) :
   x ||| y = ⟨x.1 ||| y.1, x.2 ||| y.2⟩ := rfl
 
-lemma toU128_or (a b : Nat) : (a ||| b).toU128 = a.toU128 ||| b.toU128 := by
+theorem toU128_or (a b : Nat) : (a ||| b).toU128 = a.toU128 ||| b.toU128 := by
   change (((a ||| b) >>> 64).toUInt64, (a ||| b).toUInt64) =
     (((a >>> 64).toUInt64 ||| (b >>> 64).toUInt64), a.toUInt64 ||| b.toUInt64)
   rw [Nat.shiftRight_or_distrib, toUInt64_or, toUInt64_or]
 
-lemma Nat.shiftLeft_lt_of_lt {a b n : Nat} (h : a < 2 ^ n) :
+theorem Nat.shiftLeft_lt_of_lt {a b n : Nat} (h : a < 2 ^ n) :
     (a <<< b) < (2 ^ (n + b)) := by
   rw [Nat.shiftLeft_eq, Nat.pow_add]
   apply Nat.mul_lt_mul_of_pos_right h (Nat.pow_pos (by omega))
 
-lemma U128.toNat_lt {x : U128} : x.toNat < 2 ^ 128 := by
+theorem U128.toNat_lt {x : U128} : x.toNat < 2 ^ 128 := by
   simp only [U128.toNat]; apply Nat.or_lt_two_pow
   · apply Nat.shiftLeft_lt_of_lt (UInt64.toNat_lt _)
   · apply lt_trans (UInt64.toNat_lt _); omega
 
-lemma U256.toNat_lt (x : U256) : x.toNat < 2 ^ 256 := by
+theorem U256.toNat_lt (x : U256) : x.toNat < 2 ^ 256 := by
   simp only [U256.toNat]; apply Nat.or_lt_two_pow
   · apply Nat.shiftLeft_lt_of_lt U128.toNat_lt
   · apply lt_trans U128.toNat_lt; omega
 
-lemma U128.zero_or {x : U128} : (0 ||| x) = x := by
+theorem U128.zero_or {x : U128} : (0 ||| x) = x := by
   rw [U128.or_eq]; apply Prod.ext <;> exact UInt64.zero_or
 
-lemma Nat.div_eq_zero_of_lt {k x : Nat} (h : x < k) : x / k = 0 := by
+theorem Nat.div_eq_zero_of_lt {k x : Nat} (h : x < k) : x / k = 0 := by
   rw [Nat.div_eq_zero_iff_lt (by omega)]; apply h
 
-lemma UInt8.toNat_add_lowBits (a b : UInt8) : (a + b).toNat = (a.toNat + b.toNat) ↾ 8 :=
+theorem UInt8.toNat_add_lowBits (a b : UInt8) : (a + b).toNat = (a.toNat + b.toNat) ↾ 8 :=
   UInt8.toNat_add a b
 
-lemma UInt64.toNat_add_lowBits (a b : UInt64) : (a + b).toNat = (a.toNat + b.toNat) ↾ 64 :=
+theorem UInt64.toNat_add_lowBits (a b : UInt64) : (a + b).toNat = (a.toNat + b.toNat) ↾ 64 :=
   UInt64.toNat_add a b
 
-lemma Nat.lowBits_eq_of_lt {a b : ℕ} (h : a < (2 ^ b)) : a ↾ b = a :=
+theorem Nat.lowBits_eq_of_lt {a b : ℕ} (h : a < (2 ^ b)) : a ↾ b = a :=
   Nat.mod_eq_of_lt h
 
-lemma Nat.add_mod_eq_add_sub {k m n : Nat} (m_lt : m < k)
+theorem Nat.add_mod_eq_add_sub {k m n : Nat} (m_lt : m < k)
     (n_lt : n < k) (k_le : k ≤ m + n) : (m + n) % k = m + n - k := by
   rcases Nat.exists_eq_add_of_le k_le with ⟨d, eq⟩
   rw [eq, Nat.add_mod_left]
@@ -103,7 +103,7 @@ lemma Nat.add_mod_eq_add_sub {k m n : Nat} (m_lt : m < k)
     apply Nat.add_lt_add m_lt n_lt
   simp [Nat.mod_eq_of_lt d_lt]
 
-lemma UInt64.toNat_overflow {x y : UInt64} :
+theorem UInt64.toNat_overflow {x y : UInt64} :
     x + y < x ↔ 2 ^ 64 ≤ x.toNat + y.toNat := by
   rw [UInt64.lt_iff_toNat_lt, UInt64.toNat_add_lowBits]
   by_cases h : x.toNat + y.toNat < 2 ^ 64
@@ -115,31 +115,31 @@ lemma UInt64.toNat_overflow {x y : UInt64} :
     rw [Nat.lowBits, Nat.add_mod_eq_add_sub x_lt y_lt h]
     omega
 
-lemma ite_distrib {α β} {f : α → β} {p : Prop} [Decidable p] {a b : α} :
+theorem ite_distrib {α β} {f : α → β} {p : Prop} [Decidable p] {a b : α} :
     f (if p then a else b) = if p then f a else f b := by
   by_cases h : p <;> simp [h]
 
-lemma ite_eq_ite_of_iff {α} {p q : Prop} [Decidable p] [Decidable q]
+theorem ite_eq_ite_of_iff {α} {p q : Prop} [Decidable p] [Decidable q]
     {a b c d : α} (pq : p ↔ q) (ac : a = c) (bd : b = d) :
     (if p then a else b) = (if q then c else d) := by
   rw [ac, bd]; by_cases h : p
   · rw [ite_eq_left h, ite_eq_left (pq.mp h)]
   · rw [ite_eq_right h, ite_eq_right (mt pq.mpr h)]
 
-lemma toUInt64_toNat (x : UInt64) : x.toNat.toUInt64 = x :=
+theorem toUInt64_toNat (x : UInt64) : x.toNat.toUInt64 = x :=
   UInt64.ofNat_toNat
 
-lemma UInt64.ofNat_eq_iff_lowBits_eq_toNat (a : Nat) (b : UInt64) :
+theorem UInt64.ofNat_eq_iff_lowBits_eq_toNat (a : Nat) (b : UInt64) :
     a.toUInt64 = b ↔ a ↾ 64 = b.toNat :=
   UInt64.ofNat_eq_iff_mod_eq_toNat a b
 
-lemma Nat.lowBits_lowBits {m n : Nat} : (m ↾ n) ↾ n = m ↾ n :=
+theorem Nat.lowBits_lowBits {m n : Nat} : (m ↾ n) ↾ n = m ↾ n :=
   Nat.mod_mod _ _
 
-lemma lowBits_toUInt64 (n : Nat) : (n ↾ 64).toUInt64 = n.toUInt64 := by
+theorem lowBits_toUInt64 (n : Nat) : (n ↾ 64).toUInt64 = n.toUInt64 := by
   rw [← UInt64.toNat_inj, toNat_toUInt64, toNat_toUInt64, Nat.lowBits_lowBits]
 
-lemma Nat.or_lowBits {k m n : Nat} : (m ||| n) ↾ k = (m ↾ k) ||| (n ↾ k) :=
+theorem Nat.or_lowBits {k m n : Nat} : (m ||| n) ↾ k = (m ↾ k) ||| (n ↾ k) :=
   Nat.or_mod_two_pow
 
 /-
@@ -148,7 +148,7 @@ definitions are in `Basic.lean`. The lemmas live here rather than beside them
 because their proofs need the `Nat.lo`/`Nat.hi` algebra declared above.
 -/
 
-lemma reassemble_halves (n m : Nat) :
+theorem reassemble_halves (n m : Nat) :
     ((n >>> m ↾ m) ↾ (m + m)) <<< m ↾ (m + m) ||| (n ↾ m) ↾ (m + m) =
       n ↾ (m + m) := by
   rw [Nat.lowBits_lowBits_of_le (by omega)]
@@ -157,7 +157,7 @@ lemma reassemble_halves (n m : Nat) :
   apply congr_arg₂  _ _ (Nat.lowBits_lowBits_of_ge (by omega)).symm
   rw [@Nat.lowBits_add_shiftRight n m m, ← Nat.lowBits_eq _ m, Nat.lowBits_lowBits]; rfl
 
-lemma Nat.toUInt16_toUInt8 (n : Nat) : n.toUInt8.toUInt16 = (n ↾ 8).toUInt16 := by
+theorem Nat.toUInt16_toUInt8 (n : Nat) : n.toUInt8.toUInt16 = (n ↾ 8).toUInt16 := by
   have h0 : n.toUInt8.toUInt16 = n.toUInt16 % (2 ^ 8) :=
       (UInt8.toUInt16_eq_mod_256_iff n.toUInt8 n.toUInt16).mpr
         (UInt16.toUInt8_ofNat' _).symm
@@ -171,7 +171,7 @@ lemma Nat.toUInt16_toUInt8 (n : Nat) : n.toUInt8.toUInt16 = (n ↾ 8).toUInt16 :
     apply Eq.trans (Nat.lowBits_lowBits_of_le (by omega)) h1.symm
   apply Eq.trans h0 h2.symm
 
-lemma List.toUInt16_pair (n : Nat) :
+theorem List.toUInt16_pair (n : Nat) :
     Bytes.toUInt16 [(n >>> 8).toUInt8, n.toUInt8] = n.toUInt16 := by
   have h : (n >>> 8 ↾ 8).toUInt16 <<< 8 ||| (n ↾ 8).toUInt16 = n.toUInt16 := by
     rw [← UInt16.toNat_inj, toNat_toUInt16, UInt16.toNat_or, toNat_toUInt16]
@@ -180,7 +180,7 @@ lemma List.toUInt16_pair (n : Nat) :
     List.reverse, List.reverseAux, List.tail, List.headD]
   rw [Nat.toUInt16_toUInt8, Nat.toUInt16_toUInt8, h]
 
-lemma Nat.toUInt32_toUInt16 (n : Nat) : n.toUInt16.toUInt32 = (n ↾ 16).toUInt32 := by
+theorem Nat.toUInt32_toUInt16 (n : Nat) : n.toUInt16.toUInt32 = (n ↾ 16).toUInt32 := by
   have h0 : n.toUInt16.toUInt32 = n.toUInt32 % (2 ^ 16) :=
       (UInt16.toUInt32_eq_mod_65536_iff n.toUInt16 n.toUInt32).mpr
         (UInt32.toUInt16_ofNat' _).symm
@@ -194,7 +194,7 @@ lemma Nat.toUInt32_toUInt16 (n : Nat) : n.toUInt16.toUInt32 = (n ↾ 16).toUInt3
     apply Eq.trans (Nat.lowBits_lowBits_of_le (by omega)) h1.symm
   apply Eq.trans h0 h2.symm
 
-lemma toUInt32_eq_append (n : Nat) :
+theorem toUInt32_eq_append (n : Nat) :
     n.toUInt32 = UInt16.append (n >>> 16).toUInt16 n.toUInt16 := by
   rw [← UInt32.toNat_inj, toNat_toUInt32]
   simp only [UInt16.append, Nat.toUInt32_toUInt16]
@@ -209,7 +209,7 @@ lemma toUInt32_eq_append (n : Nat) :
   rw [rw, ← @Nat.lowBits_lowBits_of_ge n 32 16 (by omega)]
   apply (Nat.clearLowBits_or_lowBits _ _).symm
 
-lemma List.toUInt32_pair (n : Nat) (n_lt : n < 2 ^ 16) :
+theorem List.toUInt32_pair (n : Nat) (n_lt : n < 2 ^ 16) :
     Bytes.toUInt32 [(n >>> 8).toUInt8, n.toUInt8] = n.toUInt32 := by
   simp only [ Bytes.toUInt32, Bytes.pack, takeRightD, List.takeD,
     List.reverse, List.reverseAux, List.tail, List.headD, List.take, List.drop ]
@@ -219,7 +219,7 @@ lemma List.toUInt32_pair (n : Nat) (n_lt : n < 2 ^ 16) :
     rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_zero_of_lt (by omega)]; rfl
   · apply List.toUInt16_pair
 
-lemma Nat.toUInt64_toUInt32 (n : Nat) : n.toUInt32.toUInt64 = (n ↾ 32).toUInt64 := by
+theorem Nat.toUInt64_toUInt32 (n : Nat) : n.toUInt32.toUInt64 = (n ↾ 32).toUInt64 := by
   have h0 : n.toUInt32.toUInt64 = n.toUInt64 % (2 ^ 32) :=
       (UInt32.toUInt64_eq_mod_4294967296_iff n.toUInt32 n.toUInt64).mpr
         (UInt64.toUInt32_ofNat' _).symm
@@ -233,7 +233,7 @@ lemma Nat.toUInt64_toUInt32 (n : Nat) : n.toUInt32.toUInt64 = (n ↾ 32).toUInt6
     apply Eq.trans (Nat.lowBits_lowBits_of_le (by omega)) h1.symm
   apply Eq.trans h0 h2.symm
 
-lemma toUInt64_eq_append (n : Nat) :
+theorem toUInt64_eq_append (n : Nat) :
     n.toUInt64 = UInt32.append (n >>> 32).toUInt32 n.toUInt32 := by
   rw [← UInt64.toNat_inj, toNat_toUInt64]
   simp only [UInt32.append, Nat.toUInt64_toUInt32]
@@ -248,7 +248,7 @@ lemma toUInt64_eq_append (n : Nat) :
   rw [rw, ← @Nat.lowBits_lowBits_of_ge n 64 32 (by omega)]
   apply (Nat.clearLowBits_or_lowBits _ _).symm
 
-lemma List.toUInt64_pair (n : Nat) (n_lt : n < 2 ^ 16) :
+theorem List.toUInt64_pair (n : Nat) (n_lt : n < 2 ^ 16) :
     Bytes.toUInt64 [(n >>> 8).toUInt8, n.toUInt8] = n.toUInt64 := by
   simp only [ Bytes.toUInt64, Bytes.pack, takeRightD, List.takeD,
     List.reverse, List.reverseAux, List.tail, List.headD, List.take, List.drop ]
@@ -258,7 +258,7 @@ lemma List.toUInt64_pair (n : Nat) (n_lt : n < 2 ^ 16) :
     rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_zero_of_lt (by omega)]; rfl
   · apply List.toUInt32_pair _ n_lt
 
-lemma List.toU256_pair (n : Nat) (n_lt : n < 2 ^ 16):
+theorem List.toU256_pair (n : Nat) (n_lt : n < 2 ^ 16):
     Bytes.toU256 [(n >>> 8).toUInt8, n.toUInt8] = n.toU256 := by
   have hlow : ∀ a b : UInt8, UInt8.toUInt64 a <<< 8 ||| UInt8.toUInt64 b = Bytes.toUInt64 [a, b] := by
     intro a b
@@ -285,7 +285,7 @@ lemma List.toU256_pair (n : Nat) (n_lt : n < 2 ^ 16):
   simp only [Nat.toU256, Nat.toU128, h128, h64]
   rfl
 
-lemma toU128_toNat (x : U128) : x.toNat.toU128 = x := by
+theorem toU128_toNat (x : U128) : x.toNat.toU128 = x := by
   simp only [U128.toNat, Nat.toU128]
   apply congr_arg₂
   · rw [Nat.shiftRight_or_distrib, Nat.shiftLeft_shiftRight]
@@ -293,44 +293,44 @@ lemma toU128_toNat (x : U128) : x.toNat.toU128 = x := by
   · rw [← lowBits_toUInt64, Nat.or_lowBits, Nat.shiftLeft_lowBits_eq_zero_of_le (by omega)]
     rw [Nat.zero_or, lowBits_toUInt64, toUInt64_toNat]
 
-lemma U128.toNat_inj (xs ys : U128) : xs.toNat = ys.toNat ↔ xs = ys := by
+theorem U128.toNat_inj (xs ys : U128) : xs.toNat = ys.toNat ↔ xs = ys := by
   constructor <;> intro h
   · rw [← toU128_toNat xs, ← toU128_toNat ys, h]
   · simp [h]
 
-lemma lowBits_toU128 (n : Nat) : (n ↾ 128).toU128 = n.toU128 := by
+theorem lowBits_toU128 (n : Nat) : (n ↾ 128).toU128 = n.toU128 := by
   rw [← U128.toNat_inj, toNat_toU128, toNat_toU128, Nat.lowBits_lowBits]
 
-lemma toU128_eq_iff_lowBits_eq_toNat (a : Nat) (b : U128) :
+theorem toU128_eq_iff_lowBits_eq_toNat (a : Nat) (b : U128) :
     a.toU128 = b ↔ a ↾ 128 = b.toNat := by
   constructor <;> intro h
   · rw [← h, toNat_toU128]
   · rw [← U128.toNat_inj, ← h, toNat_toU128]
 
-lemma U128.sub_eq (x y : U128) :
+theorem U128.sub_eq (x y : U128) :
   x - y = ⟨(x.1 - y.1) - (if x.2 < y.2 then 1 else 0), x.2 - y.2⟩ := rfl
 
-lemma U256.sub_eq (x y : U256) :
+theorem U256.sub_eq (x y : U256) :
   x - y = ⟨(x.1 - y.1) - (if x.2 < y.2 then 1 else 0), x.2 - y.2⟩ := rfl
 
-lemma U128.zero_eq : (0 : U128) = ⟨0, 0⟩ := rfl
+theorem U128.zero_eq : (0 : U128) = ⟨0, 0⟩ := rfl
 
-lemma U128.add_eq (x y : U128) :
+theorem U128.add_eq (x y : U128) :
   x + y = ⟨x.1 + y.1 + if x.2 + y.2 < x.2 then 1 else 0, x.2 + y.2⟩ := rfl
 
-lemma U256.add_eq (x y : U256) :
+theorem U256.add_eq (x y : U256) :
   x + y = ⟨x.1 + y.1 + if x.2 + y.2 < x.2 then 1 else 0, x.2 + y.2⟩ := rfl
 
-lemma U128.zero_add (n : U128) : 0 + n = n := by
+theorem U128.zero_add (n : U128) : 0 + n = n := by
   rw [U128.add_eq];
   simp only [
-    show ((0 : U128).1) = 0 from rfl, _root_.zero_add,
+    show ((0 : U128).1) = 0 from rfl, UInt64.zero_add,
     show ((0 : U128).2) = 0 from rfl,
-    UInt64.not_lt_zero, ↓reduceIte, add_zero
+    UInt64.not_lt_zero, ↓reduceIte, UInt64.add_zero
   ]
   rfl
 
-lemma toU256_toNat (x : U256) : x.toNat.toU256 = x := by
+theorem toU256_toNat (x : U256) : x.toNat.toU256 = x := by
   simp only [U256.toNat, Nat.toU256]
   apply congr_arg₂
   · rw [Nat.shiftRight_or_distrib, Nat.shiftLeft_shiftRight]
@@ -363,48 +363,48 @@ theorem U256.toNat_mod {x y : U256} (h : y ≠ 0) :
   exact U256.toNat_toU256_of_lt
     (Nat.lt_of_le_of_lt (Nat.mod_le _ _) (U256.toNat_lt x))
 
-lemma U128.lt_or_eq_of_le {n m : U128} (h : n ≤ m) : n < m ∨ n = m := by
+theorem U128.lt_or_eq_of_le {n m : U128} (h : n ≤ m) : n < m ∨ n = m := by
   rcases h with h | h
   · left; left; apply h
   · rcases UInt64.lt_or_eq_of_le h.2 with h' | h'
     · left; right; refine ⟨h.1, h'⟩
     · right; apply Prod.ext h.1 h'
 
-lemma U256.lt_or_eq_of_le {n m : U256} (h : n ≤ m) : n < m ∨ n = m := by
+theorem U256.lt_or_eq_of_le {n m : U256} (h : n ≤ m) : n < m ∨ n = m := by
   rcases h with h | h
   · left; left; apply h
   · rcases U128.lt_or_eq_of_le h.2 with h' | h'
     · left; right; refine ⟨h.1, h'⟩
     · right; apply Prod.ext h.1 h'
 
-lemma U128.le_refl (x : U128) : x ≤ x := by
+theorem U128.le_refl (x : U128) : x ≤ x := by
   right; refine ⟨rfl, UInt64.le_refl _⟩
 
-lemma U256.le_refl (x : U256) : x ≤ x := by
+theorem U256.le_refl (x : U256) : x ≤ x := by
   right; refine ⟨rfl, U128.le_refl _⟩
 
-lemma U128.le_of_lt_or_eq {n m : U128} (h : n < m ∨ n = m) : n ≤ m := by
+theorem U128.le_of_lt_or_eq {n m : U128} (h : n < m ∨ n = m) : n ≤ m := by
   rcases h with (h | ⟨h, h'⟩) | h
   · left; apply h
-  · right; refine' ⟨h, UInt64.le_of_lt h'⟩
+  · right; refine ⟨h, UInt64.le_of_lt h'⟩
   · rw [h]; apply le_refl
 
-lemma U128.lt_iff (x y : U128) :
+theorem U128.lt_iff (x y : U128) :
   x < y ↔ (x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 < y.2)) := Iff.refl _
 
-lemma U256.lt_iff (x y : U256) :
+theorem U256.lt_iff (x y : U256) :
   x < y ↔ (x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 < y.2)) := Iff.refl _
 
-lemma U128.le_iff (x y : U128) :
+theorem U128.le_iff (x y : U128) :
     x ≤ y ↔ (x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 ≤ y.2)) := Iff.refl _
 
-lemma U256.le_iff (x y : U256) :
+theorem U256.le_iff (x y : U256) :
     x ≤ y ↔ (x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 ≤ y.2)) := Iff.refl _
 
-lemma U128.le_iff_lt_or_eq {n m : U128} : n ≤ m ↔ (n < m ∨ n = m) :=
+theorem U128.le_iff_lt_or_eq {n m : U128} : n ≤ m ↔ (n < m ∨ n = m) :=
   ⟨U128.lt_or_eq_of_le, U128.le_of_lt_or_eq⟩
 
-lemma U128.le_or_gt (a b : U128) : a ≤ b ∨ a > b := by
+theorem U128.le_or_gt (a b : U128) : a ≤ b ∨ a > b := by
   simp [GT.gt]; rw [U128.le_iff, U128.lt_iff];
   rcases UInt64.le_or_lt a.1 b.1 with h | h
   · rcases UInt64.lt_or_eq_of_le h with h' | h'
@@ -414,10 +414,10 @@ lemma U128.le_or_gt (a b : U128) : a ≤ b ∨ a > b := by
       · right; right; refine ⟨h'.symm, h''⟩
   · right; left; apply h
 
-lemma U128.lt_or_ge (a b : U128) : a < b ∨ a ≥ b :=
+theorem U128.lt_or_ge (a b : U128) : a < b ∨ a ≥ b :=
   Or.symm <| U128.le_or_gt _ _
 
-lemma U256.le_or_gt (a b : U256) : a ≤ b ∨ a > b := by
+theorem U256.le_or_gt (a b : U256) : a ≤ b ∨ a > b := by
   simp [GT.gt]; rw [U256.le_iff, U128.lt_iff];
   rcases U128.le_or_gt a.1 b.1 with h | h
   · rcases U128.lt_or_eq_of_le h with h' | h'
@@ -427,7 +427,7 @@ lemma U256.le_or_gt (a b : U256) : a ≤ b ∨ a > b := by
       · right; right; refine ⟨h'.symm, h''⟩
   · right; left; apply h
 
-lemma Nat.lt_of_lt_high {sz high low high' low' : Nat}
+theorem Nat.lt_of_lt_high {sz high low high' low' : Nat}
     (h_high : high < high') (h_low : low < sz) :
     high * sz + low < high' * sz + low' := by
   rcases high' with _ | high'
@@ -438,7 +438,7 @@ lemma Nat.lt_of_lt_high {sz high low high' low' : Nat}
     · apply Nat.mul_le_mul_right _ h_le
     · apply Nat.lt_add_right _ h_low
 
-lemma Nat.shiftLeft_or_lt_shiftLeft_or_of_left {k m n m' n' : Nat}
+theorem Nat.shiftLeft_or_lt_shiftLeft_or_of_left {k m n m' n' : Nat}
     (m_lt_m' : m < m') (n_lt : n < 2 ^ k) (n'_lt : n' < 2 ^ k) :
     m <<< k ||| n < m' <<< k ||| n' := by
   rw [← Nat.add_eq_or two_pow_dvd_shiftLeft n_lt]
@@ -446,7 +446,7 @@ lemma Nat.shiftLeft_or_lt_shiftLeft_or_of_left {k m n m' n' : Nat}
   simp only [Nat.shiftLeft_eq]
   apply lt_of_lt_high m_lt_m' n_lt
 
-lemma Nat.shiftLeft_or_lt_shiftLeft_or_of_right {k m n n' : Nat}
+theorem Nat.shiftLeft_or_lt_shiftLeft_or_of_right {k m n n' : Nat}
     (n_lt : n < n') (n'_lt : n' < 2 ^ k) :
     m <<< k ||| n < m <<< k ||| n' := by
   rw [← Nat.add_eq_or two_pow_dvd_shiftLeft (lt_trans n_lt n'_lt)]
@@ -454,7 +454,7 @@ lemma Nat.shiftLeft_or_lt_shiftLeft_or_of_right {k m n n' : Nat}
   simp only [Nat.shiftLeft_eq]
   rw [Nat.add_lt_add_iff_left]; apply n_lt
 
-lemma U128.toNat_lt_toNat {a b : U128} (h : a < b) :
+theorem U128.toNat_lt_toNat {a b : U128} (h : a < b) :
     a.toNat < b.toNat := by
   rcases a with ⟨_, _⟩; rcases b with ⟨_, _⟩
   rcases h with h | h <;> simp at h
@@ -463,22 +463,22 @@ lemma U128.toNat_lt_toNat {a b : U128} (h : a < b) :
   · rw [h.1]; apply Nat.shiftLeft_or_lt_shiftLeft_or_of_right _ (UInt64.toNat_lt _)
     rw [← UInt64.lt_iff_toNat_lt]; apply h.2
 
-lemma U128.toNat_le_toNat {a b : U128} (h : a ≤ b) : a.toNat ≤ b.toNat := by
+theorem U128.toNat_le_toNat {a b : U128} (h : a ≤ b) : a.toNat ≤ b.toNat := by
   rcases U128.lt_or_eq_of_le h with h | h
   · apply Nat.le_of_lt <| U128.toNat_lt_toNat h
   · rw [h]
 
-lemma U128.lt_of_toNat_lt_toNat {a b : U128} (lt : a.toNat < b.toNat) : a < b := by
+theorem U128.lt_of_toNat_lt_toNat {a b : U128} (lt : a.toNat < b.toNat) : a < b := by
   rcases U128.le_or_gt b a with h | h
   · cases not_le_of_gt lt <| U128.toNat_le_toNat h
   · apply h
 
-lemma U128.lt_iff_toNat_lt_toNat {a b : U128} : a < b ↔ a.toNat < b.toNat := by
+theorem U128.lt_iff_toNat_lt_toNat {a b : U128} : a < b ↔ a.toNat < b.toNat := by
   constructor
   · apply U128.toNat_lt_toNat
   · apply U128.lt_of_toNat_lt_toNat
 
-lemma U256.toNat_lt_toNat {a b : U256} (h : a < b) :
+theorem U256.toNat_lt_toNat {a b : U256} (h : a < b) :
     a.toNat < b.toNat := by
   rcases a with ⟨_, _⟩; rcases b with ⟨_, _⟩
   rcases h with h | h <;> simp at h
@@ -487,80 +487,82 @@ lemma U256.toNat_lt_toNat {a b : U256} (h : a < b) :
   · rw [h.1]; apply Nat.shiftLeft_or_lt_shiftLeft_or_of_right _ U128.toNat_lt
     rw [← U128.lt_iff_toNat_lt_toNat]; apply h.2
 
-lemma U128.le_of_lt {a b : U128} (h : a < b) : a ≤ b := by
+theorem U128.le_of_lt {a b : U128} (h : a < b) : a ≤ b := by
   rcases h with h | h
   · left; apply h
-  · right; refine' ⟨h.1, UInt64.le_of_lt h.2⟩
+  · right; refine ⟨h.1, UInt64.le_of_lt h.2⟩
 
-lemma U256.le_of_lt {a b : U256} (h : a < b) : a ≤ b := by
+theorem U256.le_of_lt {a b : U256} (h : a < b) : a ≤ b := by
   rcases h with h | h
   · left; apply h
-  · right; refine' ⟨h.1, U128.le_of_lt h.2⟩
+  · right; refine ⟨h.1, U128.le_of_lt h.2⟩
 
-lemma U256.le_of_lt_or_eq {n m : U256} (h : n < m ∨ n = m) : n ≤ m := by
+theorem U256.le_of_lt_or_eq {n m : U256} (h : n < m ∨ n = m) : n ≤ m := by
   rcases h with (h | ⟨h, h'⟩) | h
   · left; apply h
-  · right; refine' ⟨h, U128.le_of_lt h'⟩
+  · right; refine ⟨h, U128.le_of_lt h'⟩
   · rw [h]; apply le_refl
 
-lemma U256.le_iff_lt_or_eq {n m : U256} : n ≤ m ↔ (n < m ∨ n = m) :=
+theorem U256.le_iff_lt_or_eq {n m : U256} : n ≤ m ↔ (n < m ∨ n = m) :=
   ⟨U256.lt_or_eq_of_le, U256.le_of_lt_or_eq⟩
 
-lemma U256.toNat_le_toNat {a b : U256} (h : a ≤ b) : a.toNat ≤ b.toNat := by
+theorem U256.toNat_le_toNat {a b : U256} (h : a ≤ b) : a.toNat ≤ b.toNat := by
   rcases U256.lt_or_eq_of_le h with h | h
   · apply Nat.le_of_lt <| U256.toNat_lt_toNat h
   · rw [h]
 
-lemma U256.lt_of_toNat_lt_toNat {a b : U256} (lt : a.toNat < b.toNat) : a < b := by
+theorem U256.lt_of_toNat_lt_toNat {a b : U256} (lt : a.toNat < b.toNat) : a < b := by
   rcases U256.le_or_gt b a with h | h
   · cases not_le_of_gt lt <| U256.toNat_le_toNat h
   · apply h
 
-lemma U256.lt_iff_toNat_lt_toNat {a b : U256} : a < b ↔ a.toNat < b.toNat := by
+theorem U256.lt_iff_toNat_lt_toNat {a b : U256} : a < b ↔ a.toNat < b.toNat := by
   constructor
   · apply U256.toNat_lt_toNat
   · apply U256.lt_of_toNat_lt_toNat
 
-lemma U128.not_lt {a b : U128} : ¬ a < b ↔ b ≤ a := by
+theorem U128.not_lt {a b : U128} : ¬ a < b ↔ b ≤ a := by
   simp [U128.lt_iff, U128.le_iff]
   rw [@Eq.comm _ a.1 b.1, @UInt64.le_iff_lt_or_eq b.1 a.1]
-  aesop
+  by_cases h : b.1 < a.1 <;> simp [h] <;> intro h'
+  · rw [h'] at h; cases UInt64.lt_irrefl _ h
+  · exact Or.inl h'
 
-lemma U128.lt_irrefl (x : U128) : ¬ x < x := by
+theorem U128.lt_irrefl (x : U128) : ¬ x < x := by
   intro h; rcases h with h | h <;> simp at h
 
-lemma U256.lt_irrefl (x : U256) : ¬ x < x := by
+theorem U256.lt_irrefl (x : U256) : ¬ x < x := by
   intro h; rcases h with h | h <;> simp [U128.lt_irrefl] at h
 
-lemma U256.not_lt {a b : U256} : ¬ a < b ↔ b ≤ a := by
+theorem U256.not_lt {a b : U256} : ¬ a < b ↔ b ≤ a := by
   simp [U256.lt_iff, U256.le_iff, U128.not_lt]
   rw [@Eq.comm _ a.1 b.1, @U128.le_iff_lt_or_eq b.1 a.1]
   by_cases h : b.1 < a.1 <;> simp [h] <;> intro h'
   · rw [h'] at h; cases U128.lt_irrefl _ h
   · apply Or.inl h'
 
-lemma U128.not_le {a b : U128} : ¬ a ≤ b ↔ b < a := by
+theorem U128.not_le {a b : U128} : ¬ a ≤ b ↔ b < a := by
   rw [not_iff_comm, U128.not_lt]
 
-lemma U256.not_le {a b : U256} : ¬ a ≤ b ↔ b < a := by
+theorem U256.not_le {a b : U256} : ¬ a ≤ b ↔ b < a := by
   rw [not_iff_comm, U256.not_lt]
 
-lemma U128.le_iff_toNat_le_toNat {a b : U128} : a ≤ b ↔ a.toNat ≤ b.toNat := by
+theorem U128.le_iff_toNat_le_toNat {a b : U128} : a ≤ b ↔ a.toNat ≤ b.toNat := by
   rw [← not_iff_not, not_le, Nat.not_le, lt_iff_toNat_lt_toNat]
 
-lemma U256.le_iff_toNat_le_toNat {a b : U256} : a ≤ b ↔ a.toNat ≤ b.toNat := by
+theorem U256.le_iff_toNat_le_toNat {a b : U256} : a ≤ b ↔ a.toNat ≤ b.toNat := by
   rw [← not_iff_not, not_le, Nat.not_le, lt_iff_toNat_lt_toNat]
 
-lemma U128.le_of_toNat_le_toNat {a b : U128} : a.toNat ≤ b.toNat → a ≤ b :=
+theorem U128.le_of_toNat_le_toNat {a b : U128} : a.toNat ≤ b.toNat → a ≤ b :=
   U128.le_iff_toNat_le_toNat.mpr
 
-lemma U256.le_of_toNat_le_toNat {a b : U256} : a.toNat ≤ b.toNat → a ≤ b :=
+theorem U256.le_of_toNat_le_toNat {a b : U256} : a.toNat ≤ b.toNat → a ≤ b :=
   U256.le_iff_toNat_le_toNat.mpr
 
-lemma Nat.lowBits_add_lowBits (m n k : ℕ) : (m ↾ k + n) ↾ k = (m + n) ↾ k :=
+theorem Nat.lowBits_add_lowBits (m n k : ℕ) : (m ↾ k + n) ↾ k = (m + n) ↾ k :=
   Nat.mod_add_mod _ _ _
 
-lemma U128.toNat_add (x y : U128) :
+theorem U128.toNat_add (x y : U128) :
     (x + y).toNat = (x.toNat + y.toNat) ↾ 128 := by
   rw [U128.add_eq]; simp only [U128.toNat]
   rw [Nat.shiftLeft_or_add_shiftLeft_or_lowBits_add (UInt64.toNat_lt _) (UInt64.toNat_lt _)]
@@ -571,7 +573,7 @@ lemma U128.toNat_add (x y : U128) :
   apply ite_eq_ite_of_iff _ rfl rfl
   simp [UInt64.toNat_overflow]
 
-lemma U128.toNat_overflow {x y : U128} :
+theorem U128.toNat_overflow {x y : U128} :
     x + y < x ↔ 2 ^ 128 ≤ x.toNat + y.toNat := by
   rw [U128.lt_iff_toNat_lt_toNat, U128.toNat_add]
   by_cases h : x.toNat + y.toNat < 2 ^ 128
@@ -583,7 +585,7 @@ lemma U128.toNat_overflow {x y : U128} :
     rw [Nat.lowBits, Nat.add_mod_eq_add_sub x_lt y_lt h]
     omega
 
-lemma U256.toNat_add (x y : U256) :
+theorem U256.toNat_add (x y : U256) :
     (x + y).toNat = (x.toNat + y.toNat) ↾ 256 := by
   rw [U256.add_eq]; simp only [U256.toNat]
   rw [Nat.shiftLeft_or_add_shiftLeft_or_lowBits_add U128.toNat_lt U128.toNat_lt]
@@ -597,7 +599,7 @@ lemma U256.toNat_add (x y : U256) :
 /-- No-overflow predicate for `B256` addition. -/
 def U256.AddNoOverflow (xs ys : U256) : Prop := xs.toNat + ys.toNat < 2 ^ 256
 
-lemma U256.toNat_add_eq_of_add_no_overflow (x y : U256) (h : U256.AddNoOverflow x y) :
+theorem U256.toNat_add_eq_of_add_no_overflow (x y : U256) (h : U256.AddNoOverflow x y) :
     (x + y).toNat = (x.toNat + y.toNat) := by
   rw [U256.toNat_add, Nat.lowBits_eq_of_lt h]
 
@@ -605,32 +607,32 @@ theorem U256.add_comm {xs ys : U256} : xs + ys = ys + xs := by
   apply U256.toNat_inj
   rw [U256.toNat_add, U256.toNat_add, Nat.add_comm]
 
-lemma toUInt32_toUInt64 (n : UInt32) : n.toUInt64.toUInt32 = n :=
+theorem toUInt32_toUInt64 (n : UInt32) : n.toUInt64.toUInt32 = n :=
   UInt32.toUInt32_toUInt64 n
 
 def U256.toAddress (x : U256) : Address := ⟨x.1.2.toUInt32, x.2⟩
 
 def Address.toU256 (a : Address) : U256 := ⟨⟨0, a.1.toUInt64⟩, a.2⟩
 
-lemma toAddress_toU256 (a : Address) : a.toU256.toAddress = a := by
+theorem toAddress_toU256 (a : Address) : a.toU256.toAddress = a := by
   simp [Address.toU256, U256.toAddress]
   rfl
 
 theorem Address.toU256_inj {x y : Address} (eq : x.toU256 = y.toU256) : x = y := by
   rw [← toAddress_toU256 x, ← toAddress_toU256 y, eq]
 
-lemma UInt64.toNat_sub_lowBits {a b : UInt64} :
+theorem UInt64.toNat_sub_lowBits {a b : UInt64} :
     (a - b).toNat = (2 ^ 64 + a.toNat - b.toNat) ↾ 64 := by
   apply Eq.trans (UInt64.toNat_sub _ _)
   apply congr_arg₂ _ _ rfl
   rw [Nat.sub_add_comm <| Nat.le_of_lt (UInt64.toNat_lt _)]
 
-lemma Nat.add_mul_self_mod (x y z : ℕ) : (x + y * z) % z = x % z := by
+theorem Nat.add_mul_self_mod (x y z : ℕ) : (x + y * z) % z = x % z := by
   induction y with
   | zero => simp
   | succ y ih => rw [succ_mul, ← Nat.add_assoc, add_mod_right, ih]
 
-lemma Nat.sub_mod_eq_sub_mod_right {a d c b : Nat}
+theorem Nat.sub_mod_eq_sub_mod_right {a d c b : Nat}
     (eq : a % d = b % d) (le_a : c ≤ a) (le_b : c ≤ b) :
     (a - c) % d = (b - c) % d := by
   rcases d with _ | d
@@ -641,10 +643,10 @@ lemma Nat.sub_mod_eq_sub_mod_right {a d c b : Nat}
     rw [Nat.add_sub_assoc (Nat.le_mul_of_pos_right _ (by omega))]
     apply Nat.add_mod_eq_add_mod_right _ eq
 
-lemma Nat.two_pow_add_lowBits (x y : Nat) : (2 ^ x + y) ↾ x = y ↾ x :=
+theorem Nat.two_pow_add_lowBits (x y : Nat) : (2 ^ x + y) ↾ x = y ↾ x :=
   Nat.add_mod_left _ _
 
-lemma U128.toNat_sub {a b : U128} :
+theorem U128.toNat_sub {a b : U128} :
     (a - b).toNat = (2 ^ 128 + a.toNat - b.toNat) ↾ 128 := by
   rw [U128.sub_eq]; simp only [U128.toNat]
   rw [Nat.add_shiftLeft_or_sub_shiftLeft_or_lowBits_add (UInt64.toNat_lt _) (UInt64.toNat_lt _) (UInt64.toNat_lt _)]
@@ -657,14 +659,14 @@ lemma U128.toNat_sub {a b : U128} :
   · split <;> omega
   · have _ := @UInt64.toNat_lt b.1; split <;> omega
 
-lemma U128.toNat_zero : U128.toNat 0 = 0 := rfl
-lemma U128.toNat_one : U128.toNat 1 = 1 := rfl
+theorem U128.toNat_zero : U128.toNat 0 = 0 := rfl
+theorem U128.toNat_one : U128.toNat 1 = 1 := rfl
 
-lemma U256.toNat_zero : (0 : U256).toNat = 0 := rfl
+theorem U256.toNat_zero : (0 : U256).toNat = 0 := rfl
 
-lemma U256.zero_ne_one : (0 : U256) ≠ 1 := by intro h; cases h
+theorem U256.zero_ne_one : (0 : U256) ≠ 1 := by intro h; cases h
 
-lemma U256.toNat_sub (a b : U256) :
+theorem U256.toNat_sub (a b : U256) :
     (a - b).toNat = (2 ^ 256 + a.toNat - b.toNat) ↾ 256 := by
   rw [U256.sub_eq]; simp only [U256.toNat]
   rw [Nat.add_shiftLeft_or_sub_shiftLeft_or_lowBits_add U128.toNat_lt U128.toNat_lt U128.toNat_lt]
@@ -683,41 +685,41 @@ theorem U256.toNat_sub_eq_of_le (xs ys : U256) (h : ys ≤ xs) :
   · apply U256.toNat_lt
   · apply U256.toNat_le_toNat h
 
-lemma U128.lt_asymm {a b : U128} (h : a < b) : ¬ b < a := by
+theorem U128.lt_asymm {a b : U128} (h : a < b) : ¬ b < a := by
   intro h'; rcases h with h | h <;> rcases h' with h' | h'
   · cases UInt64.lt_asymm h h'
   · rw [h'.1] at h; cases UInt64.lt_irrefl _ h
   · rw [h.1] at h'; cases UInt64.lt_irrefl _ h'
   · cases UInt64.lt_asymm h.2 h'.2
 
-lemma U256.lt_asymm {a b : U256} (h : a < b) : ¬ b < a := by
+theorem U256.lt_asymm {a b : U256} (h : a < b) : ¬ b < a := by
   intro h'; rcases h with h | h <;> rcases h' with h' | h'
   · cases U128.lt_asymm h h'
   · rw [h'.1] at h; cases U128.lt_irrefl _ h
   · rw [h.1] at h'; cases U128.lt_irrefl _ h'
   · cases U128.lt_asymm h.2 h'.2
 
-lemma U128.lt_iff_le_not_ge {a b : U128} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
+theorem U128.lt_iff_le_not_ge {a b : U128} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
   rw [not_le, ← not_lt]; simp; apply lt_asymm
 
-lemma U256.lt_iff_le_not_ge {a b : U256} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
+theorem U256.lt_iff_le_not_ge {a b : U256} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
   rw [not_le, ← not_lt]; simp; apply lt_asymm
 
-lemma U128.lt_trans {a b c : U128} (ab : a < b) (bc : b < c) : a < c := by
+theorem U128.lt_trans {a b c : U128} (ab : a < b) (bc : b < c) : a < c := by
   rcases ab with ab | ab <;> rcases bc with bc | bc
   · left; apply UInt64.lt_trans ab bc
   · left; rw [← bc.1]; exact ab
   · left; rw [ab.1]; exact bc
   · right; refine ⟨Eq.trans ab.1 bc.1, UInt64.lt_trans ab.2 bc.2⟩
 
-lemma U128.le_trans {a b c : U128} (ab : a ≤ b) (bc : b ≤ c) : a ≤ c := by
+theorem U128.le_trans {a b c : U128} (ab : a ≤ b) (bc : b ≤ c) : a ≤ c := by
   rcases ab with ab | ab <;> rcases bc with bc | bc
   · left; apply UInt64.lt_trans ab bc
   · left; rw [← bc.1]; exact ab
   · left; rw [ab.1]; exact bc
   · right; refine ⟨Eq.trans ab.1 bc.1, UInt64.le_trans ab.2 bc.2⟩
 
-lemma U256.le_trans {a b c : U256} (ab : a ≤ b) (bc : b ≤ c) : a ≤ c := by
+theorem U256.le_trans {a b c : U256} (ab : a ≤ b) (bc : b ≤ c) : a ≤ c := by
   rcases ab with ab | ab <;> rcases bc with bc | bc
   · left; apply U128.lt_trans ab bc
   · left; rw [← bc.1]; exact ab
@@ -736,7 +738,7 @@ instance : Preorder U256 where
   lt := U256.LT
   lt_iff_le_not_ge _ _ := U256.lt_iff_le_not_ge
 
-lemma U128.le_antisymm {a b : U128} : a ≤ b → b ≤ a → a = b := by
+theorem U128.le_antisymm {a b : U128} : a ≤ b → b ≤ a → a = b := by
   intro h₁ h₂; rw [le_iff_lt_or_eq] at h₁ h₂
   rcases h₁ with h₁ | h₁
   · rcases h₂ with h₂ | h₂
@@ -744,7 +746,7 @@ lemma U128.le_antisymm {a b : U128} : a ≤ b → b ≤ a → a = b := by
     · exact h₂.symm
   · exact h₁
 
-lemma U256.le_antisymm {a b : U256} : a ≤ b → b ≤ a → a = b := by
+theorem U256.le_antisymm {a b : U256} : a ≤ b → b ≤ a → a = b := by
   intro h₁ h₂; rw [le_iff_lt_or_eq] at h₁ h₂
   rcases h₁ with h₁ | h₁
   · rcases h₂ with h₂ | h₂
@@ -758,12 +760,12 @@ instance : PartialOrder U128 where
 instance : PartialOrder U256 where
   le_antisymm _ _ := U256.le_antisymm
 
-lemma U128.le_total (m n : U128) : m ≤ n ∨ n ≤ m := by
+theorem U128.le_total (m n : U128) : m ≤ n ∨ n ≤ m := by
   rcases U128.le_or_gt m n with h | h
   · left; apply h
   · right; simp [GT.gt] at h; apply U128.le_of_lt h
 
-lemma U256.le_total (m n : U256) : m ≤ n ∨ n ≤ m := by
+theorem U256.le_total (m n : U256) : m ≤ n ∨ n ≤ m := by
   rcases U256.le_or_gt m n with h | h
   · left; apply h
   · right; simp [GT.gt] at h; apply U256.le_of_lt h
@@ -781,36 +783,35 @@ instance : LinearOrder U128 where
 instance : LinearOrder U256 where
   le_total := U256.le_total
   toDecidableLE := by infer_instance
-  -- `Min B256` resolves to the pre-existing `B256.min` instance from
-  -- `Basic.lean` (used by execution's fee/gas clamping), not this class's
-  -- default `min` field. `B256.min a b` is literally `if a ≤ b then a else b`,
-  -- and the structural `DecidableLE` now unfolds to the same decision procedure
-  -- on both sides, so the field closes definitionally while preserving that
-  -- instance resolution.
-  min_def a b := rfl
 
-lemma U128.sub_self (a : U128) : a - a = 0 := by
+instance : Std.TransCmp (compare : U128 → U128 → Ordering) :=
+  transCmp_of_linearOrder (fun _ _ => rfl)
+
+instance : Std.TransCmp (compare : U256 → U256 → Ordering) :=
+  transCmp_of_linearOrder (fun _ _ => rfl)
+
+theorem U128.sub_self (a : U128) : a - a = 0 := by
   rw [U128.sub_eq]; simp; rfl
 
-lemma U128.sub_zero (x : U128) : x - 0 = x := by
+theorem U128.sub_zero (x : U128) : x - 0 = x := by
   rw [U128.sub_eq, U128.zero_eq]
   simp
   rfl
 
-lemma U256.sub_self (a : U256) : a - a = 0 := by
+theorem U256.sub_self (a : U256) : a - a = 0 := by
   rw [U256.sub_eq]; simp [U128.sub_self]; rfl
 
-lemma U256.sub_zero (x : U256) : x - 0 = x := by
+theorem U256.sub_zero (x : U256) : x - 0 = x := by
   apply U256.toNat_inj
   rw [U256.toNat_sub_eq_of_le _ _ (by rw [U256.le_iff_toNat_le_toNat, U256.toNat_zero]; omega),
     U256.toNat_zero, Nat.sub_zero]
 
-lemma U256.add_zero (x : U256) : x + 0 = x := by
+theorem U256.add_zero (x : U256) : x + 0 = x := by
   apply U256.toNat_inj
   rw [U256.toNat_add, U256.toNat_zero, Nat.add_zero]
   exact Nat.lowBits_eq_of_lt (U256.toNat_lt x)
 
-lemma U256.zero_le (x : U256) : (0 : U256) ≤ x := by
+theorem U256.zero_le (x : U256) : (0 : U256) ≤ x := by
   rw [U256.le_iff_toNat_le_toNat, U256.toNat_zero]
   omega
 
@@ -819,13 +820,13 @@ def Address.LE (x y : Address) : Prop :=
 instance : @LE Address := ⟨Address.LE⟩
 instance {x y : Address} : Decidable (x ≤ y) := instDecidableOr
 
-lemma Address.le_iff (x y : Address) :
+theorem Address.le_iff (x y : Address) :
   x ≤ y ↔ (x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 ≤ y.2)) := Iff.refl _
 
-lemma Address.le_refl (x : Address) : x ≤ x := by
+theorem Address.le_refl (x : Address) : x ≤ x := by
   right; refine ⟨rfl, U128.le_refl _⟩
 
-lemma Address.le_trans {a b c : Address} (ab : a ≤ b) (bc : b ≤ c) : a ≤ c := by
+theorem Address.le_trans {a b c : Address} (ab : a ≤ b) (bc : b ≤ c) : a ≤ c := by
   rcases ab with ab | ab <;> rcases bc with bc | bc
   · left; apply UInt32.lt_trans ab bc
   · left; rw [← bc.1]; exact ab
@@ -836,21 +837,21 @@ def Address.LT (x y : Address) : Prop := x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 < y.2)
 instance : @LT Address := ⟨Address.LT⟩
 instance {x y : Address} : Decidable (x < y) := instDecidableOr
 
-lemma Address.lt_iff (x y : Address) :
+theorem Address.lt_iff (x y : Address) :
   x < y ↔ (x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 < y.2)) := Iff.refl _
 
-lemma Address.lt_iff_le_not_ge {a b : Address} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
+theorem Address.lt_iff_le_not_ge {a b : Address} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
   constructor <;> intro h
   · rcases h with h | h
-    · refine' ⟨.inl h, not_or_intro (UInt32.lt_asymm h) _⟩
+    · refine ⟨.inl h, not_or_intro (UInt32.lt_asymm h) ?_⟩
       apply not_and_of_not_left _ <| Ne.symm <| UInt32.ne_of_lt h
-    · refine' ⟨.inr ⟨h.1, U128.le_of_lt h.2⟩, not_or_intro _ _⟩
+    · refine ⟨.inr ⟨h.1, U128.le_of_lt h.2⟩, not_or_intro ?_ ?_⟩
       · rw [h.1]; apply UInt32.lt_irrefl
       · apply not_and_of_not_right; rw [U128.not_le]; apply h.2
   · rcases h with ⟨h | ⟨h1, h2⟩, h'⟩
     · apply Or.inl h
     · rcases not_or.mp h' with ⟨h1', h2'⟩
-      right; refine' ⟨h1, U128.lt_iff_le_not_ge.mpr ⟨h2, not_and.mp h2' h1.symm⟩⟩
+      right; refine ⟨h1, U128.lt_iff_le_not_ge.mpr ⟨h2, not_and.mp h2' h1.symm⟩⟩
 
 instance : Preorder Address where
   le_refl := Address.le_refl
@@ -858,7 +859,7 @@ instance : Preorder Address where
   lt := Address.LT
   lt_iff_le_not_ge _ _ := Address.lt_iff_le_not_ge
 
-lemma Address.le_antisymm {a b : Address} : a ≤ b → b ≤ a → a = b := by
+theorem Address.le_antisymm {a b : Address} : a ≤ b → b ≤ a → a = b := by
   intro h₁ h₂
   rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂
   · cases lt_asymm h₁ h₂
@@ -869,7 +870,7 @@ lemma Address.le_antisymm {a b : Address} : a ≤ b → b ≤ a → a = b := by
 instance : PartialOrder Address where
   le_antisymm _ _ := Address.le_antisymm
 
-lemma Address.le_total (m n : Address) : m ≤ n ∨ n ≤ m := by
+theorem Address.le_total (m n : Address) : m ≤ n ∨ n ≤ m := by
   by_cases h : m.1 < n.1
   · left; left; exact h
   · rw [not_lt, UInt32.le_iff_lt_or_eq] at h
@@ -889,14 +890,17 @@ instance : LinearOrder Address where
   le_total := Address.le_total
   toDecidableLE := by infer_instance
 
-lemma Address.lt_asymm {a b : Address} (h : a < b) : ¬ b < a := by
+instance : Std.TransCmp (compare : Address → Address → Ordering) :=
+  transCmp_of_linearOrder (fun _ _ => rfl)
+
+theorem Address.lt_asymm {a b : Address} (h : a < b) : ¬ b < a := by
   intro h'; rcases h with h | h <;> rcases h' with h' | h'
   · cases UInt32.lt_asymm h h'
   · rw [h'.1] at h; cases UInt32.lt_irrefl _ h
   · rw [h.1] at h'; cases UInt32.lt_irrefl _ h'
   · cases U128.lt_asymm h.2 h'.2
 
-lemma Address.lt_irrefl (x : Address) : ¬ x < x := by
+theorem Address.lt_irrefl (x : Address) : ¬ x < x := by
   intro h; rcases h with h | h <;> simp at h
 
 -- Both map key orders are *lawful for equality*: `compareOfLessAndEq` answers
@@ -946,7 +950,7 @@ theorem U256.sub_add_cancel {x y : U256} : x - y + y = x := by
     rw [Nat.lowBits_eq_of_lt (by omega)]
     apply Nat.sub_add_cancel h
 
-lemma toAddress_toNat (a : Address) : a.toNat.toAddress = a := by
+theorem toAddress_toNat (a : Address) : a.toNat.toAddress = a := by
   simp only [Nat.toAddress, Address.toNat]
   apply Prod.ext <;> simp
   · rw [Nat.shiftRight_or_distrib, Nat.shiftLeft_shiftRight]
@@ -974,7 +978,7 @@ def Storage := Std.TreeMap U256 U256 compare
 def Storage.get (s : Storage) (k : U256) : U256 := s.getD k 0
 def Storage.empty : Storage := Std.TreeMap.empty
 
-lemma Std.TreeMap.eq_empty_of_isEmpty {α : Type u} {β : Type v}
+theorem Std.TreeMap.eq_empty_of_isEmpty {α : Type u} {β : Type v}
     {cmp : α → α → Ordering} {t : Std.TreeMap α β cmp} (h : t.isEmpty = true) :
     t = Std.TreeMap.empty := by
   rcases t with ⟨⟨dt, wf⟩⟩
@@ -1096,19 +1100,19 @@ def Bytes.toQuantityU256? (xs : Bytes) : Option U256 :=
 
 theorem Bytes.toQuantityUInt64?_eq_some_iff {xs : Bytes} {v : UInt64} :
     Bytes.toQuantityUInt64? xs = some v ↔ xs.length ≤ 8 ∧ xs.toUInt64 = v := by
-  rw [Bytes.toQuantityUInt64?]; split <;> simp_all
+  rw [Bytes.toQuantityUInt64?]; split <;> simp_all <;> omega
 
 theorem Bytes.toQuantityUInt64?_eq_none_iff {xs : Bytes} :
     Bytes.toQuantityUInt64? xs = none ↔ 8 < xs.length := by
-  rw [Bytes.toQuantityUInt64?]; split <;> simp_all
+  rw [Bytes.toQuantityUInt64?]; split <;> simp_all <;> omega
 
 theorem Bytes.toQuantityU256?_eq_some_iff {xs : Bytes} {v : U256} :
     Bytes.toQuantityU256? xs = some v ↔ xs.length ≤ 32 ∧ xs.toU256 = v := by
-  rw [Bytes.toQuantityU256?]; split <;> simp_all
+  rw [Bytes.toQuantityU256?]; split <;> simp_all <;> omega
 
 theorem Bytes.toQuantityU256?_eq_none_iff {xs : Bytes} :
     Bytes.toQuantityU256? xs = none ↔ 32 < xs.length := by
-  rw [Bytes.toQuantityU256?]; split <;> simp_all
+  rw [Bytes.toQuantityU256?]; split <;> simp_all <;> omega
 
 /-- Round trip through the canonical fixed-width encoder. -/
 theorem Bytes.toQuantityUInt64?_toBytes (x : UInt64) :
@@ -1476,9 +1480,9 @@ def JumpOp.toUInt8 : JumpOp → UInt8
   | jumpi => 0x57    -- 0x57 / 2 / 0 / Conditional jump.
   | jumpdest => 0x5B -- 0x5b / 0 / 0 / Mark a valid jump destination.
 
-lemma toJumpOp_toUInt8 {o : JumpOp} :
+theorem toJumpOp_toUInt8 {o : JumpOp} :
   UInt8.toJumpOp o.toUInt8 = some o := by cases o <;> rfl
-lemma toHaltOp_toUInt8 {o : HaltOp} :
+theorem toHaltOp_toUInt8 {o : HaltOp} :
   UInt8.toHaltOp o.toUInt8 = some o := by cases o <;> rfl
 
 instance : Repr PlainOp := ⟨λ o _ => o.toString⟩

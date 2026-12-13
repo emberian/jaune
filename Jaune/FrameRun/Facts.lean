@@ -412,7 +412,7 @@ theorem Body.stepRecorded_summary (block : BlockContext) {p p' : Jaune.Body.Pref
     cases Transaction.run block p'.state p.toBlockOutput tx index <;>
       cases Transaction.run block p'.state p'.toBlockOutput tx index <;>
       intro same <;>
-      simp_all [Except.map, bind, Except.bind, pure, Except.pure, Jaune.Body.Prefix.summary]
+      simp_all [Functor.map, Except.map, bind, Except.bind, pure, Except.pure, Jaune.Body.Prefix.summary]
   | systemCall address data index =>
     simp only [stepRecorded, stepWith, state]
     cases data with

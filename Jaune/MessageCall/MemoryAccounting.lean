@@ -272,7 +272,7 @@ theorem resume_prepaid_memoryPotential {rules : ForkRules} {p : Pending} {saved 
 
 private theorem output_length_with_stipend {n grant : Nat} (hcost : calculateMemoryGasCost n ≤ grant)
     (hgrant : grant < 2 ^ 256 + Gas.callStipend) : n < 2 ^ 160 := by
-  by_contra hn
+  apply Classical.byContradiction; intro hn
   have hm := calculateMemoryGasCost_mono (Nat.le_of_not_gt hn)
   have hlarge : 2 ^ 256 + Gas.callStipend ≤ calculateMemoryGasCost (2 ^ 160) := by decide
   omega

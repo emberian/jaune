@@ -94,7 +94,7 @@ theorem mask_or_flag (i : ℕ) (h : i < 2 ^ 40) : (i ||| 2 ^ 40) &&& (2 ^ 64 - 1
   · by_cases hk2 : k < 64
     · simp [hk2, Ne.symm hk]
     · have : i.testBit k = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le h (Nat.pow_le_pow_right (by norm_num) (by omega)))
+        Nat.testBit_lt_two_pow (lt_of_lt_of_le h (Nat.pow_le_pow_right (by omega) (by omega)))
       simp [this, hk2, Ne.symm hk]
 
 /-- A withdrawal routed to builder `bi` (statements.md B5(i)'s filter):
@@ -136,7 +136,7 @@ private theorem eq_or_flag_of_mask {v i : ℕ} (hv : v < 2 ^ 64) (hb : v &&& 2 ^
   rw [hm'] at hm
   subst hm
   have h40 : v.testBit 40 = true := by
-    by_contra hc
+    apply Classical.byContradiction; intro hc
     apply hb
     apply Nat.eq_of_testBit_eq
     intro k
@@ -153,7 +153,7 @@ private theorem eq_or_flag_of_mask {v i : ℕ} (hv : v < 2 ^ 64) (hb : v &&& 2 ^
   · by_cases hk2 : k < 64
     · simp [hk2, hk]
     · have : v.testBit k = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le hv (Nat.pow_le_pow_right (by norm_num) (by omega)))
+        Nat.testBit_lt_two_pow (lt_of_lt_of_le hv (Nat.pow_le_pow_right (by omega) (by omega)))
       simp [this, hk]
 
 theorem isBuilderIndex_of_routes {bi : U64} {w : Withdrawal} (h : Routes bi w) :
@@ -357,10 +357,10 @@ theorem routed_le_runningBalance {bi : U64} {l : List Withdrawal} {bal : Nat}
     (hr : Routes bi w) : routedSum bi (l.take k) + w.amount.toNat ≤ bal := by
   have hsplit : l = l.take k ++ w :: l.drop (k + 1) := by
     obtain ⟨hk, hkw⟩ := List.getElem?_eq_some_iff.mp hw
-    conv_lhs => rw [← List.take_append_drop k l]
+    conv => lhs; rw [← List.take_append_drop k l]
     rw [List.drop_eq_getElem_cons hk, hkw]
   have : routedSum bi l = routedSum bi (l.take k) + w.amount.toNat + routedSum bi (l.drop (k + 1)) := by
-    conv_lhs => rw [hsplit]
+    conv => lhs; rw [hsplit]
     simp only [routedSum, List.filter_append, List.map_append, List.sum_append]
     rw [List.filter_cons_of_pos (by simpa using hr), List.map_cons, List.sum_cons]
     omega

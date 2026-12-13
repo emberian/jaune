@@ -68,7 +68,7 @@ theorem ShuffleRow.step_ok {row : ShuffleRow} {opcodes : OpcodeRules} {m out : M
           · rename_i hno
             cases h
             refine ⟨sh, stack, rfl, hap, fun hg => ?_, rfl⟩
-            by_contra hl
+            apply Decidable.byContradiction; intro hl
             exact hno ⟨hg, hl⟩
 
 /-- **Family effect law (halting).** A shuffle row halts in exactly this order: `invalidOpcode`

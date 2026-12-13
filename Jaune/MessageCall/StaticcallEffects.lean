@@ -328,17 +328,26 @@ theorem NextOp.call_run_effects {ctx : CallContext} {pre post : Frame.State}
             replace chargedStack : v.machine.stack = rest := chargedStack
             replace chargedMemory : v.machine.memory = memory := chargedMemory
             split at run
-            on_goal 1 =>
-              split at run
+            · split at run
               · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
-              rename_i w stateCharge
-              obtain ⟨hs, hm⟩ := chargeStateGas_effects stateCharge
-              replace hs := hs.trans chargedStack
-              replace hm := hm.trans chargedMemory
-            on_goal 2 =>
-              have hs := chargedStack
+              · rename_i w stateCharge
+                obtain ⟨hs, hm⟩ := chargeStateGas_effects stateCharge
+                replace hs := hs.trans chargedStack
+                replace hm := hm.trans chargedMemory
+                split at run
+                · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
+                · rename_i u callCharge
+                  obtain ⟨calledStack, calledMemory⟩ := charge_effects callCharge
+                  simp only [pure, Except.pure, MessageOp.Outcome.ofExcept] at run
+                  obtain ⟨⟨flag, hs'⟩, bytes, hlen, hm'⟩ :=
+                    generic_call_runs_effects (state := some state) run
+                  refine ⟨⟨flag, hs'.trans ?_⟩, bytes, hlen, hm'.trans ?_⟩
+                  · show flag :: u.machine.stack = _
+                    rw [calledStack, hs]
+                  · show (u.machine.memory.extends _).write _ _ = _
+                    rw [calledMemory, hm]
+            · have hs := chargedStack
               have hm := chargedMemory
-            all_goals
               split at run
               · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
               · rename_i u callCharge
@@ -571,27 +580,27 @@ theorem NextOp.create2_run_stack {ctx : CallContext} {pre post : Frame.State}
   simp only [MessageOp.step, bind, Except.bind, Frame.State.pop, Frame.State.popToNat,
     Frame.State.liftMachineValue, Machine.popToNat, Machine.pop, Frame.State.withMachine] at run
   split at run
-  on_goal 2 => rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
-  cases stateGas : ctx.block.rules.stateGas with
-  | none =>
-    simp only [stateGas] at run
-    split at run
-    · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
-    · rename_i v charge
-      simp only [pure, Except.pure, MessageOp.Outcome.ofExcept] at run
-      obtain ⟨w, hs⟩ := create_runs_stack (state := none) run
-      exact ⟨w, hs.trans (congrArg _ (charge_effects charge).1)⟩
-  | some state =>
-    simp only [stateGas] at run
-    split at run
-    · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
-    · split at run
+  · cases stateGas : ctx.block.rules.stateGas with
+    | none =>
+      simp only [stateGas] at run
+      split at run
       · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
       · rename_i v charge
-        split at run
+        simp only [pure, Except.pure, MessageOp.Outcome.ofExcept] at run
+        obtain ⟨w, hs⟩ := create_runs_stack (state := none) run
+        exact ⟨w, hs.trans (congrArg _ (charge_effects charge).1)⟩
+    | some state =>
+      simp only [stateGas] at run
+      split at run
+      · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
+      · split at run
         · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
-        · simp only [pure, Except.pure, MessageOp.Outcome.ofExcept] at run
-          obtain ⟨w, hs⟩ := create_runs_stack (state := some state) run
-          exact ⟨w, hs.trans (congrArg _ (charge_effects charge).1)⟩
+        · rename_i v charge
+          split at run
+          · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
+          · simp only [pure, Except.pure, MessageOp.Outcome.ofExcept] at run
+            obtain ⟨w, hs⟩ := create_runs_stack (state := some state) run
+            exact ⟨w, hs.trans (congrArg _ (charge_effects charge).1)⟩
+  · rcases run with h | ⟨_, _, _, h, _⟩ <;> cases h
 
 end Jaune

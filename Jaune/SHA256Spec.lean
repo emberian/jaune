@@ -271,7 +271,7 @@ theorem getD_schedule_recurrence (M : Vector UInt32 16) (t : Nat)
     rw [size_scheduleFold]; simp; omega
   have hsplit : List.range' 16 48
       = List.range' 16 (t - 16) ++ List.range' t (64 - t) := by
-    conv_lhs => rw [show (48 : Nat) = (t - 16) + (64 - t) by omega]
+    conv => lhs; rw [show (48 : Nat) = (t - 16) + (64 - t) by omega]
     rw [← List.range'_append_1]
     congr 2
     omega
@@ -352,17 +352,15 @@ theorem rounds_eq (p : Array UInt8) (n : Nat) :
     have hKg : ∀ (i : Nat) (h : i < 64), (FIPS.K[i]'h) = FIPS.K.getD i 0 := by
       intro i h; simp [Vector.getD, h]
     simp only [rounds, roundConstants_eq, hKg]
-    set t := 64 - (n + 1) with ht
-    simp only [← ht]
+    let t := 64 - (n + 1)
     have htlt : t < 64 := by omega
     have htn : 64 - n = t + 1 := by omega
     rw [htn] at ih
     rw [show List.range' t (n + 1) = t :: List.range' (t + 1) n from rfl, List.foldl_cons]
-    set M := FIPS.toWords p.toList with hM
-    set W := FIPS.schedule M with hW
-    -- Freeze `t`, `M` and `W` here: `W` is a forty-eight-step fold,
-    -- and any tactic that whnf's it pays for the whole schedule.
-    clear_value W M
+    generalize hM : FIPS.toWords p.toList = M at hw ih ⊢
+    generalize hW : FIPS.schedule M = W at ih ⊢
+    have hM := hM.symm
+    have hW := hW.symm
     have hwj :
         (if t < 16 then
             UInt32.ofBytes (p.getD (4 * (t % 16)) 0) (p.getD (4 * (t % 16) + 1) 0)
@@ -700,7 +698,7 @@ theorem toChunks_eq (lenBytes : List UInt8) (h8 : lenBytes.length = 8) :
         show FIPS.padZeros (len' + 64) = FIPS.padZeros len' from by
           unfold FIPS.padZeros; omega]
       have h64 : (m.take 64).length = 64 := by rw [List.length_take, hm]; omega
-      conv_rhs => rw [← List.take_append_drop 64 m, List.append_assoc]
+      conv => rhs; rw [← List.take_append_drop 64 m, List.append_assoc]
       rw [blocks_append_64 (m.take 64) _ h64]
       simp
 
@@ -739,7 +737,7 @@ that is what it is for, and checking it is the one thing this theorem cannot do
 for a reader. `TRUSTED.md` states what the theorem does and does not claim. -/
 theorem Bytes.sha256_eq_fips (m : Bytes) : Bytes.sha256 m = SHA256.FIPS.hash m := by
   show SHA256.run m = SHA256.FIPS.hash m
-  rw [SHA256.run, SHA256.FIPS.hash, SHA256.FIPS.hashWords,
+  simp only [SHA256.run, SHA256.FIPS.hash, SHA256.FIPS.hashWords,
     SHA256.toChunks_eq _ (SHA256.length_toBytes _) m.length m rfl,
     SHA256.foldl_consumeChunk_eq, SHA256.initChunk_eq, SHA256.FIPS.pad,
     Nat.mul_comm 8 m.length]

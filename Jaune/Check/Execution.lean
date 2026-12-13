@@ -6,6 +6,7 @@
 -- `jaune-shape-and-names-v1`, unit W0); those that drove the old chain were
 -- restated over the four-part message call when it was deleted (W1). The default
 -- build compiles this module through `JauneChecks.lean`.
+import Lean.Data.Json
 import Jaune.Execution
 
 namespace Jaune

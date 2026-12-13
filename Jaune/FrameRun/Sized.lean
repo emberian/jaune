@@ -134,7 +134,7 @@ theorem step_spawn_calldata_length_le_memory_size {r : Frame.Running} {child : F
 
 private theorem lt_two_pow_63_of_memoryCost {n : Nat} (h : calculateMemoryGasCost n < 2 ^ 63) :
     n < 2 ^ 63 := by
-  by_contra hn
+  apply Classical.byContradiction; intro hn
   have hm := calculateMemoryGasCost_mono (Nat.le_of_not_gt hn)
   have hlarge : 2 ^ 63 ≤ calculateMemoryGasCost (2 ^ 63) := by decide
   omega

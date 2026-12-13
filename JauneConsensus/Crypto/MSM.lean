@@ -26,7 +26,7 @@ theorem fpSubFast_eq (x y : Bls12Fp) (hy : y.val ≤ blsPrime) : fpSubFast x y =
     omega
   have h2 : ((x.val : Int) - y.val) % (blsPrime : Int)
       = (((x.val + blsPrime - y.val) % blsPrime : Nat) : Int) := by
-    rw [Int.natCast_mod, h, Int.add_emod_right]
+    rw [Int.natCast_emod, h, Int.add_emod_right]
   show _ = Int.natAbs (((x.val : Int) - y.val) % (blsPrime : Int))
   rw [h2, Int.natAbs_natCast]
 

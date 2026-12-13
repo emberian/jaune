@@ -173,7 +173,7 @@ theorem U256.toInt_arithmeticShiftRight (x : U256) (s : Nat) :
     by_cases hs0 : s = 0
     · subst hs0
       simp only [Nat.pow_zero, Nat.div_one, Nat.sub_zero, Nat.sub_self, Nat.add_zero,
-        ite_eq_right (show ¬ x.toNat < 2 ^ 255 by omega), Nat.cast_one, Int.ediv_one]
+        ite_eq_right (show ¬ x.toNat < 2 ^ 255 by omega), show ((1 : Nat) : Int) = 1 from rfl, Int.ediv_one]
     by_cases hs : s ≤ 256
     · have hQ : 2 ^ (256 - s) ≤ 2 ^ 255 := Nat.pow_le_pow_right (by omega) (by omega)
       have hPQ : (2 : Nat) ^ 256 = 2 ^ (256 - s) * 2 ^ s := by
@@ -183,25 +183,25 @@ theorem U256.toInt_arithmeticShiftRight (x : U256) (s : Nat) :
       rw [ite_eq_right (show ¬ x.toNat / 2 ^ s + (2 ^ 256 - 2 ^ (256 - s)) < 2 ^ 255 by omega)]
       have hc : ((x.toNat : Int) - 2 ^ 256) =
           (x.toNat : Int) + (-((2 ^ (256 - s) : Nat) : Int)) * ((2 ^ s : Nat) : Int) := by
-        rw [show ((2 : Int) ^ 256) = (((2 : Nat) ^ 256 : Nat) : Int) by norm_cast, hPQ,
-          Nat.cast_mul, Int.neg_mul, Int.sub_eq_add_neg]
-      rw [hc, Int.add_mul_ediv_right _ _ (by exact_mod_cast hP.ne'), ← Int.natCast_ediv,
-        Nat.cast_add, Nat.cast_sub (show 2 ^ (256 - s) ≤ 2 ^ 256 by omega)]
-      push_cast
+        rw [show ((2 : Int) ^ 256) = (((2 : Nat) ^ 256 : Nat) : Int) from rfl, hPQ,
+          Int.natCast_mul, Int.neg_mul, Int.sub_eq_add_neg]
+      have hPne : ((2 ^ s : Nat) : Int) ≠ 0 := by omega
+      rw [hc, Int.add_mul_ediv_right _ _ hPne, ← Int.natCast_ediv,
+        Int.natCast_add, Int.ofNat_sub (show 2 ^ (256 - s) ≤ 2 ^ 256 by omega)]
       omega
     · have hz : x.toNat / 2 ^ s = 0 :=
         Nat.div_eq_of_lt (Nat.lt_of_lt_of_le hx' (Nat.pow_le_pow_right (by omega) (by omega)))
       have hP' : 2 ^ 256 < 2 ^ s := Nat.pow_lt_pow_right (by omega) (by omega)
       rw [hz, show 256 - s = 0 by omega]
       simp only [Nat.pow_zero, Nat.zero_add]
-      rw [ite_eq_right (by omega), show (((2 ^ 256 - 1 : Nat) : Int) - 2 ^ 256) = -1 by norm_num]
+      rw [ite_eq_right (by omega), show (((2 ^ 256 - 1 : Nat) : Int) - 2 ^ 256) = -1 by decide]
       generalize hPdef : (2 ^ s : Nat) = P at *
       symm
       exact ((Int.ediv_emod_unique (q := -1) (r := (x.toNat : Int) - 2 ^ 256 + P)
         (by omega)).mpr ⟨by omega, by omega, by omega⟩).1
   · rw [ite_eq_right hn] at hR
-    have hx : x.toNat < 2 ^ 255 := by
-      by_contra h; exact hn ((U256.isNegative_eq_true_iff x).mpr (by omega))
+    have hx : x.toNat < 2 ^ 255 :=
+      Classical.byContradiction fun h => hn ((U256.isNegative_eq_true_iff x).mpr (by omega))
     have hle : x.toNat >>> s ≤ x.toNat := Nat.shiftRight_le _ _
     unfold U256.toInt
     rw [hR, ite_eq_left (by omega), ite_eq_left hx, Nat.shiftRight_eq_div_pow, Int.natCast_ediv]
@@ -228,21 +228,21 @@ theorem U256.toInt_signextend (b x : U256) :
         decide (2 ^ (8 * b.toNat + 7) ≤ x.toNat % 2 ^ (8 * b.toNat + 8)) := by
       rw [← Nat.testBit_eq_decide_le hr, Nat.testBit_mod_two_pow]
       simp
-    rw [hbit, hm, Nat.cast_mul, Nat.cast_ofNat] at *
+    rw [hbit, hm, Int.natCast_mul] at *
     rw [hm] at hr
     generalize x.toNat % (2 * 2 ^ (8 * b.toNat + 7)) = r at *
     generalize 2 ^ (8 * b.toNat + 7) = m at *
     by_cases hrm : m ≤ r
     · simp only [hrm, decide_true, ite_true]
       rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-      push_cast [Nat.cast_sub (show 2 * m ≤ 2 ^ 256 by omega)]
+      rw [Int.natCast_add, Int.ofNat_sub (show 2 * m ≤ 2 ^ 256 by omega), Int.natCast_mul]
       omega
     · simp only [hrm, decide_false, ite_false, Bool.false_eq_true]
       rw [ite_eq_left (by omega), ite_eq_left (by omega)]
   · have hmin : Min.min b.toNat 31 = 31 := Nat.min_eq_right (by omega)
     simp only [hb, ite_false, hmin]
     rw [Nat.mod_eq_of_lt hx]
-    split_ifs <;> push_cast at * <;> omega
+    split <;> split <;> omega
 
 /-! ### `SDIV` and `SMOD` -/
 
@@ -268,8 +268,8 @@ private theorem U256.toInt_neg_of_le {w : U256} (h : w.toNat ≤ 2 ^ 255) :
   · rw [h0, Nat.sub_zero, Nat.mod_self] at hn
     rw [U256.toInt_of_lt (by omega), hn, h0]; rfl
   · rw [Nat.mod_eq_of_lt (by omega)] at hn
-    rw [U256.toInt_of_le (by omega), hn, Nat.cast_sub (by omega)]
-    push_cast; omega
+    rw [U256.toInt_of_le (by omega), hn, Int.ofNat_sub (by omega)]
+    omega
 
 /-- The value of a negative word's negation is `2 ^ 256` less its value. -/
 private theorem U256.toNat_neg_of_isNegative {w : U256} (h : 2 ^ 255 ≤ w.toNat) :
@@ -279,8 +279,8 @@ private theorem U256.toNat_neg_of_isNegative {w : U256} (h : 2 ^ 255 ≤ w.toNat
 private theorem U256.toInt_eq_neg_of_le {w : U256} (h : 2 ^ 255 ≤ w.toNat) :
     w.toInt = -((U256.neg w).toNat : Int) := by
   have hw := U256.toNat_lt w
-  rw [U256.toInt_of_le h, U256.toNat_neg_of_isNegative h, Nat.cast_sub (by omega)]
-  push_cast; omega
+  rw [U256.toInt_of_le h, U256.toNat_neg_of_isNegative h, Int.ofNat_sub (by omega)]
+  omega
 
 private theorem U256.ne_zero_of_toNat_ne_zero {w : U256} (h : w.toNat ≠ 0) : w ≠ 0 := by
   rintro rfl; exact h rfl

@@ -462,7 +462,8 @@ theorem GloasStepView.fresh_survives (hspe : 2 ≤ P.SLOTS_PER_EPOCH)
     postB.builders.toArray[i]? = some R ∧
       ∃ ws : List Withdrawal, stepWithdrawals ccfg bls V.postSlots b.message = .ok ws ∧
         ∀ bi : U64, bi.toNat = i → routedSum bi ws = 0 := by
-  set S := V.postSlots with hS
+  let S := V.postSlots
+  have hS : S = V.postSlots := rfl
   -- the post-slots state
   have fnaS := processSlots_finalizedNotAhead V.slots fna
   have hs := processSlots_pendingCovered quorumPositive (by omega) V.slots ⟨g5, g7, fe⟩

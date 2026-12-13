@@ -19,7 +19,7 @@ private theorem Node.Sub.size_lt {child parent : Node} (h : Node.Sub child paren
   rcases parent with ⟨r, out, run⟩
   cases run <;> simp only [Node.Sub, Node.children, List.mem_cons, List.not_mem_nil, or_false] at h
   all_goals first
-    | subst child; simp_wf
+    | (subst child; simp_wf; try omega)
     | rcases h with rfl | rfl <;> (simp_wf; try omega)
 
 theorem Node.Sub.wellFounded : WellFounded Node.Sub :=

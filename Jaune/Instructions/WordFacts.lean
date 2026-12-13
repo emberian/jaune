@@ -94,7 +94,7 @@ theorem Machine.popWords_error {n : Fin 4} {m out : Machine} {e : ExceptionalHal
       rw [hx] at h
       cases h
       obtain ⟨rfl, hs, heq⟩ := pop_error hx
-      exact ⟨rfl, by simp [hs], heq⟩
+      exact ⟨rfl, by simp [hs]; omega, heq⟩
     | ok p1 =>
       rw [hx] at h
       obtain ⟨x, m₁⟩ := p1
@@ -107,7 +107,7 @@ theorem Machine.popWords_error {n : Fin 4} {m out : Machine} {e : ExceptionalHal
         obtain ⟨rfl, hs2, heq⟩ := pop_error hy
         dsimp only at hs2
         subst hs2
-        exact ⟨rfl, by simp [hs1], heq⟩
+        exact ⟨rfl, by simp [hs1]; omega, heq⟩
       | ok p2 =>
         rw [hy] at h
         obtain ⟨y, m₂⟩ := p2
@@ -122,7 +122,7 @@ theorem Machine.popWords_error {n : Fin 4} {m out : Machine} {e : ExceptionalHal
           subst hs3
           dsimp only at hs2
           subst hs2
-          exact ⟨rfl, by simp [hs1], heq⟩
+          exact ⟨rfl, by simp [hs1]; omega, heq⟩
         | ok p3 =>
           rw [hz] at h
           cases h

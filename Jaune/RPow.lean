@@ -520,7 +520,7 @@ theorem binary_odd_double_weight (n k : Nat) (h : n % 2 = 1) :
   have hn : n = 2 * (n / 2) + 1 := by
     have := Nat.div_add_mod n 2
     omega
-  conv_rhs => rw [hn]
+  conv => rhs; rw [hn]
   simp only [Nat.add_mul, Nat.mul_add, Nat.mul_one, Nat.two_mul]
   ac_rfl
 
@@ -530,7 +530,7 @@ theorem binary_even_double_weight (n k : Nat) (h : ¬n % 2 = 1) :
   have hn : n = 2 * (n / 2) := by
     have := Nat.div_add_mod n 2
     omega
-  conv_rhs => rw [hn]
+  conv => rhs; rw [hn]
   simp only [Nat.add_mul, Nat.mul_add, Nat.two_mul]
 
 theorem rpowTreeLoop_baseCount (c : Nat) (z x : RoundTree) (n : Nat) :

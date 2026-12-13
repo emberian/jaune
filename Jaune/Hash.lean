@@ -141,7 +141,7 @@ def processChunks (digest : Vector UInt32 5) (data : Bytes) (l0 l1 : UInt32) :
     let digest' := updateDigest digest chunk
     processChunks digest' data' l0 l1 n
 
-def run (data : Bytes) : Bytes := do
+def run (data : Bytes) : Bytes :=
   let initDigest : Vector UInt32 5 :=
     #v[0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0]
   let len : UInt32 := data.length.toUInt32

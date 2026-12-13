@@ -385,9 +385,7 @@ theorem max_add?_eq {d w : U64} {site : String} (h : U64.add? U64.max d site = .
   have hd : d.toNat = 0 := by
     have := w.toNat_lt
     omega
-  refine ⟨ext_toNat (by rw [hd]; rfl), ext_toNat ?_⟩
-  rw [hw, hd, toNat_max]
-  simp
+  refine ⟨ext_toNat (by rw [hd]; rfl), ext_toNat (by rw [toNat_max]; omega)⟩
 
 end U64
 
@@ -401,7 +399,6 @@ theorem u16_ofBytes_toNat (a b : UInt8) :
   have h8 : UInt16.toNat 8 % 16 = 8 := rfl
   rw [h8, Nat.mod_eq_of_lt (by rw [Nat.shiftLeft_eq]; omega),
     ← Jaune.Nat.mul_two_pow_add_eq_shiftLeft_or (by omega)]
-  rfl
 
 theorem u16_toBytes_ofBytes (a b : UInt8) :
     Jaune.UInt16.toBytes (Jaune.UInt16.ofBytes a b) = [a, b] := by

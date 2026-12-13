@@ -1,3 +1,4 @@
+import Lean.Elab.Tactic
 import Jaune.SufficiencyWalk
 import Jaune.Instructions.ReadFacts
 import Jaune.Instructions.StoreFacts

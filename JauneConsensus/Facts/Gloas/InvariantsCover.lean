@@ -70,7 +70,8 @@ theorem rotation_cover (hq : 2 * P.SLOTS_PER_EPOCH ≤ P.EFFECTIVE_BALANCE_INCRE
   have hLb : b.latest_execution_payload_bid = a.latest_execution_payload_bid := by
     have := (processBuilderPendingPayments_core cfg a b hb).2.1; exact this
   -- pend
-  set A := a.builder_pending_payments.toArray with hA
+  let A := a.builder_pending_payments.toArray
+  have hA : A = a.builder_pending_payments.toArray := rfl
   have hsplit : A.toList = (A.extract 0 P.SLOTS_PER_EPOCH).toList ++
       (A.extract P.SLOTS_PER_EPOCH A.size).toList := by
     have hl : A.toList.length = A.size := Array.length_toList
@@ -101,7 +102,8 @@ theorem rotation_cover (hq : 2 * P.SLOTS_PER_EPOCH ≤ P.EFFECTIVE_BALANCE_INCRE
   -- epochs
   have hdiv : next.toNat / P.SLOTS_PER_EPOCH = a.slot.toNat / P.SLOTS_PER_EPOCH + 1 := by
     rw [hn]; rw [hn] at h0; exact Nat.succ_div_of_mod_eq_zero h0
-  set L := a.latest_execution_payload_bid with hL
+  let L := a.latest_execution_payload_bid
+  have hL : L = a.latest_execution_payload_bid := rfl
   have hLm := Nat.mod_lt L.slot.toNat hspe
   have hbi_a : bidIndex a = (if L.slot.toNat / P.SLOTS_PER_EPOCH = a.slot.toNat / P.SLOTS_PER_EPOCH then
       some (P.SLOTS_PER_EPOCH + L.slot.toNat % P.SLOTS_PER_EPOCH)
@@ -156,9 +158,8 @@ theorem rotation_cover (hq : 2 * P.SLOTS_PER_EPOCH ≤ P.EFFECTIVE_BALANCE_INCRE
         obtain ⟨E', hE', hw0, _⟩ := g7 _ hka
         rw [hE] at hE'; cases hE'
         have hEf : (A.extract 0 P.SLOTS_PER_EPOCH).toList[L.slot.toNat % P.SLOTS_PER_EPOCH]? = some E := by
-          rw [Array.getElem?_toList, Array.getElem?_extract]
-          simp only [hsz]
-          rw [if_pos (by omega)]
+          rw [Array.getElem?_toList, Array.getElem?_extract, hA, hsz]
+          rw [ite_eq_left (by omega)]
           simpa using hE
         have hex := filter_sum_le_of_excluded (fun p : JauneConsensus.Gloas.BuilderPendingPayment =>
           decide (q ≤ p.weight)) (fun p => withdrawalAmount i p.withdrawal) _ _ E hEf

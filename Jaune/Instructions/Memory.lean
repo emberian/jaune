@@ -1,4 +1,3 @@
-import Batteries.Tactic.OpenPrivate
 import Jaune.Instructions.Word
 
 /-! The Memory family as rows (goal `jaune-shape-and-names-v1`, S4).
@@ -9,8 +8,6 @@ touches, and then move bytes. A row holds no function on the machine: the effect
 constructor of `MemoryEffect`, and `MemoryEffect.apply` is the only place bytes move. The step
 returns a `Machine`, so lifted through `Frame.State.liftMachine` it cannot touch the world, the
 substate or the trail. -/
-
-open private keccakReadRun from Jaune.Machine
 
 namespace Jaune
 

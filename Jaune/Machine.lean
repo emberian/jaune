@@ -286,7 +286,7 @@ def Transaction.toRlpItem (tx : Transaction) : Rlp.Item :=
       .bytes tx.nonce.toNat.toBytes,
       .bytes gasPrice.toBytes,
       .bytes tx.gasLimit.toBytes,
-      .bytes <| receiver.rec [] Address.toBytes,
+      .bytes <| match receiver with | none => [] | some a => a.toBytes,
       .bytes tx.value.toBytes,
       .bytes tx.data,
       .bytes tx.v.toBytes,
@@ -299,7 +299,7 @@ def Transaction.toRlpItem (tx : Transaction) : Rlp.Item :=
       .bytes tx.nonce.toNat.toBytes,
       .bytes gasPrice.toBytes,
       .bytes tx.gasLimit.toBytes,
-      .bytes <| receiver.rec [] Address.toBytes,
+      .bytes <| match receiver with | none => [] | some a => a.toBytes,
       .bytes tx.value.toBytes,
       .bytes tx.data,
       accessList.toRlpItem,
@@ -314,7 +314,7 @@ def Transaction.toRlpItem (tx : Transaction) : Rlp.Item :=
       .bytes maxPriorityFee.toBytes,
       .bytes maxFee.toBytes,
       .bytes tx.gasLimit.toBytes,
-      .bytes <| receiver.rec [] Address.toBytes,
+      .bytes <| match receiver with | none => [] | some a => a.toBytes,
       .bytes tx.value.toBytes,
       .bytes tx.data,
       accessList.toRlpItem,
@@ -1454,10 +1454,10 @@ theorem List.mapM_except_eq_ok_mem {α β ε : Type} {f : α → Except ε β} :
 
 /-- The width identity the 256-bit consensus scalars are stated with: a
 thirty-two byte field and a 256-bit bound are the same bound. -/
-theorem pow_256_eq_pow_32 : (2 : Nat) ^ 256 = 256 ^ 32 := by norm_num
+theorem pow_256_eq_pow_32 : (2 : Nat) ^ 256 = 256 ^ 32 := by decide
 
 /-- The width identity for the 64-bit consensus scalars. -/
-theorem pow_64_eq_pow_8 : (2 : Nat) ^ 64 = 256 ^ 8 := by norm_num
+theorem pow_64_eq_pow_8 : (2 : Nat) ^ 64 = 256 ^ 8 := by decide
 
 /-- A canonical RLP scalar byte string: no wider than its field, and with no
 leading zero byte. This is the `Prop` face of `Bytes.isCanonicalScalar`, the
@@ -1618,7 +1618,7 @@ theorem UInt64.toNat_toU256_high (x : UInt64) :
   have h128 : x.toNat >>> 128 = 0 := by
     rw [Nat.shiftRight_eq_div_pow]
     exact Nat.div_eq_of_lt
-      (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by norm_num) (by norm_num)))
+      (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega) (by omega)))
   have h64 : x.toNat >>> 64 = 0 := by
     rw [Nat.shiftRight_eq_div_pow]
     exact Nat.div_eq_of_lt hx
@@ -1826,7 +1826,7 @@ def NextOp.toString : NextOp → String
 instance : ToString NextOp := ⟨NextOp.toString⟩
 instance : Repr NextOp := ⟨λ i _ => i.toString⟩
 
-lemma NextOp.push_congr {xs ys : Bytes}
+theorem NextOp.push_congr {xs ys : Bytes}
     (le : xs.length ≤ 32) (le' : ys.length ≤ 32) (eq : xs = ys) :
     NextOp.push xs le = NextOp.push ys le' := by
   revert le le'; rw [eq]; simp
@@ -1860,13 +1860,13 @@ def UInt8.toOpClass (b : UInt8) : OpClass :=
     | _ => .message
   | _ => .plain
 
-lemma HaltOp.toOpClass_toUInt8 (l : HaltOp) : l.toUInt8.toOpClass = .halt := by
+theorem HaltOp.toOpClass_toUInt8 (l : HaltOp) : l.toUInt8.toOpClass = .halt := by
   cases l <;> rfl
 
-lemma JumpOp.toOpClass_toUInt8 (j : JumpOp) : j.toUInt8.toOpClass = .jump := by
+theorem JumpOp.toOpClass_toUInt8 (j : JumpOp) : j.toUInt8.toOpClass = .jump := by
   cases j <;> rfl
 
-lemma UInt8.lt_of_highs_lt_highs (x y : UInt8) (lt : x.highs < y.highs) : x < y := by
+theorem UInt8.lt_of_highs_lt_highs (x y : UInt8) (lt : x.highs < y.highs) : x < y := by
   rw [UInt8.lt_iff_toNat_lt]
   have lt' : x.toNat < (x.toNat ↿ 4) + 16 := by
     conv => lhs; rw [← Nat.clearLowBits_or_lowBits x.toNat 4]; rfl
@@ -1886,7 +1886,7 @@ lemma UInt8.lt_of_highs_lt_highs (x y : UInt8) (lt : x.highs < y.highs) : x < y 
   have le' : (y.toNat ↿ 4) ≤ y.toNat := Nat.clearLowBits_le _ _
   apply Nat.lt_of_lt_of_le lt' <| Nat.le_trans le le'
 
-lemma le_of_toOpClass_eq_push (b : UInt8) (h : b.toOpClass = .push) :
+theorem le_of_toOpClass_eq_push (b : UInt8) (h : b.toOpClass = .push) :
     b.toNat ≤ 127 := by
   apply Nat.le_of_lt_succ
   apply (@UInt8.lt_iff_toNat_lt b 0x80).mp
@@ -1969,7 +1969,7 @@ U64 maximum; nothing here evaluates the series. -/
 theorem fakeExponentialLoop_succ {numAcc : Nat} (h : numAcc ≠ 0) (num den i : Nat) :
     fakeExponentialLoop num den i numAcc
       = numAcc + fakeExponentialLoop num den (i + 1) (numAcc * num / (den * i)) := by
-  conv_lhs => unfold fakeExponentialLoop
+  conv => lhs; unfold fakeExponentialLoop
   simp [h]
 
 /-- The EELS accumulator recurrence as a predicate on candidate functions:
@@ -2161,10 +2161,10 @@ def Account.nil : Account :=
     code := ByteArray.mk #[]
   }
 
-lemma Std.TreeMap.eq_empty_iff_isEmpty {α : Type u} {β : Type v}
+theorem Std.TreeMap.eq_empty_iff_isEmpty {α : Type u} {β : Type v}
     {cmp : α → α → Ordering} {t : Std.TreeMap α β cmp} :
     t = Std.TreeMap.empty ↔ t.isEmpty = true := by
-  refine' ⟨_, eq_empty_of_isEmpty⟩; intro h; cases h; rfl
+  refine ⟨?_, eq_empty_of_isEmpty⟩; intro h; cases h; rfl
 
 /- Both instances below decide through a `Bool` test with `decidable_of_iff`, so
 the kernel can reduce them: an instance built by `rw` is a `propext` cast, which
@@ -2402,7 +2402,7 @@ def State.isDead (w : State) (a : Address) : Prop :=
 reader and recurses; for `n < 8` delegates directly to the existing list
 absorber on the bounded range-mapped reader sequence, reusing its exact
 padding. Only the full-eight-byte branch is newly implemented. -/
-private def keccakReadRun (read : Nat → UInt8) (pos n : Nat)
+def keccakReadRun (read : Nat → UInt8) (pos n : Nat)
     (wc : Fin 17) (ws : Vector UInt64 25) : U256 :=
   if h : 7 < n then
     let b0 := read pos
@@ -2488,18 +2488,18 @@ private theorem keccakReadRun_eq_reference (read : Nat → UInt8) (pos n : Nat)
   by_cases h7 : 7 < n
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
     rw [keccakRead_map_add_eight]
-    set lane : UInt64 := UInt64.ofBytes (read (pos + 7)) (read (pos + 6))
+    let lane : UInt64 := UInt64.ofBytes (read (pos + 7)) (read (pos + 6))
       (read (pos + 5)) (read (pos + 4)) (read (pos + 3)) (read (pos + 2))
-      (read (pos + 1)) (read pos) with hlane
-    set xw : Vector UInt64 25 :=
-      KECCAK.xorLane ws wc.val (by have := wc.isLt; omega) lane with hxw
-    set st : Vector UInt64 25 :=
-      (if _hw : wc = 16 then KECCAK.permutation xw else xw) with hst
-    set stI : Vector UInt64 25 :=
-      (if wc = 16 then KECCAK.permutation xw else xw) with hstI
+      (read (pos + 1)) (read pos)
+    let xw : Vector UInt64 25 :=
+      KECCAK.xorLane ws wc.val (by have := wc.isLt; omega) lane
+    let st : Vector UInt64 25 :=
+      (if _hw : wc = 16 then KECCAK.permutation xw else xw)
+    let stI : Vector UInt64 25 :=
+      (if wc = 16 then KECCAK.permutation xw else xw)
     have hL : keccakReadRun read pos (k + 8) wc ws =
         keccakReadRun read (pos + 8) (k + 8 - 8) (wc + 1) st := by
-      conv_lhs => unfold keccakReadRun
+      conv => lhs; unfold keccakReadRun
       rw [dite_eq_left h7]
     have ihk := ih (k + 8 - 8) (by omega) (pos + 8) (wc + 1) st
     rw [hL, ihk, Nat.add_sub_cancel]
@@ -2507,7 +2507,7 @@ private theorem keccakReadRun_eq_reference (read : Nat → UInt8) (pos n : Nat)
         ((List.range k).map (fun j => read (pos + 8 + j))) st =
       KECCAK.Bytes.run (wc + 1)
         ((List.range k).map (fun j => read (pos + 8 + j))) stI
-    rw [hst, hstI]
+    dsimp only [st, stI]
     cases Decidable.em (wc = 16) with
     | inl h => rw [dite_eq_left h, ite_eq_left h]
     | inr h => rw [dite_eq_right h, ite_eq_right h]
@@ -2518,7 +2518,7 @@ private theorem keccakReadRun_eq_reference (read : Nat → UInt8) (pos n : Nat)
 array agrees with the list absorber on the sliced bytes, with no validity or
 in-bounds premises. Covers empty input, huge/out-of-range starts, every lane
 counter, and all remainder lengths. -/
-private theorem keccakReadRun_data_eq (data : Array UInt8) (start len : Nat)
+theorem keccakReadRun_data_eq (data : Array UInt8) (start len : Nat)
     (wc : Fin 17) (ws : Vector UInt64 25) :
     keccakReadRun (fun j => data.getD j 0) start len wc ws =
       KECCAK.Bytes.run wc (data.sliceD start len 0) ws := by
@@ -2667,12 +2667,12 @@ theorem sstoreRegimeGasCost_pos (sstore : SstoreRules) {access : AccessSchedule}
     unfold sstoreRegimeGasCost
     dsimp only
     unfold Gas.sstoreSetGas Gas.sstoreResetGas
-    split_ifs <;> omega
+    repeat (first | split | omega)
   | eip2929 =>
     unfold sstoreRegimeGasCost
     dsimp only
     unfold Gas.sstoreSetGas Gas.sstoreResetGas Gas.warmStorageReadCost Gas.coldSloadCost
-    split_ifs <;> omega
+    repeat (first | split | omega)
 
 /-- The flat net-metered refund (EIP-1283 Constantinople, EIP-2200
 Istanbul/Muir Glacier): `sstoreNewRefundCounter`'s shape with every access
@@ -2806,7 +2806,7 @@ def jumpable (cd : ByteArray) (k : Nat) : Bool :=
 
 /-- One step of `ByteArray.toList`'s index loop, read through the checked
 index. The loop's own read is core's panicking one, reached here by `whnf`. -/
-private lemma ByteArray.toList_loop_step (bs : ByteArray) (i : Nat) (r : List UInt8)
+private theorem ByteArray.toList_loop_step (bs : ByteArray) (i : Nat) (r : List UInt8)
     (h : i < bs.size) :
     _root_.ByteArray.toList.loop bs i r = _root_.ByteArray.toList.loop bs (i + 1) (bs[i] :: r) := by
   conv => lhs; unfold _root_.ByteArray.toList.loop
@@ -2818,7 +2818,7 @@ private lemma ByteArray.toList_loop_step (bs : ByteArray) (i : Nat) (r : List UI
   | isFalse h' => exact absurd h h'
   | isTrue _ => rfl
 
-private lemma ByteArray.toList_eq_toList_data' {xs : ByteArray} :
+private theorem ByteArray.toList_eq_toList_data' {xs : ByteArray} :
     xs.toList = xs.data.toList := by
   have gen :
       ∀ xs ys : List UInt8,
@@ -2839,12 +2839,12 @@ private lemma ByteArray.toList_eq_toList_data' {xs : ByteArray} :
         rw [rw, List.append_cons, rw', rw'', ih]
   rcases xs with ⟨⟨xs⟩⟩; apply gen [] xs
 
-private lemma ByteArray.getElem_of_getElem?_eq_some' {xs : ByteArray} {n : Nat}
+private theorem ByteArray.getElem_of_getElem?_eq_some' {xs : ByteArray} {n : Nat}
     {x : UInt8} (eq : xs.toList[n]? = .some x) (h : n < xs.size) : xs[n] = x := by
   rw [ByteArray.toList_eq_toList_data', Array.getElem?_toList] at eq
   exact (Array.getElem?_eq_some_iff.mp eq).choose_spec
 
-private lemma ByteArray.size_eq_length_toList' (xs : ByteArray) :
+private theorem ByteArray.size_eq_length_toList' (xs : ByteArray) :
     xs.size = xs.toList.length := by
   simp only [ByteArray.size, Array.size]
   rw [ByteArray.toList_eq_toList_data']
@@ -2951,7 +2951,7 @@ theorem noPushBefore_add {cd : ByteArray} {k s : Nat}
 sits at `k` and `b :: ys` is the complete encoding of one instruction, so the
 "no `PUSH` immediate covers this position" property moves to `k + s`, where the
 rest of the block still sits. -/
-lemma noPushBefore_peel {code : ByteArray} {k s : Nat} {b : UInt8} {ys zs : Bytes}
+theorem noPushBefore_peel {code : ByteArray} {k s : Nat} {b : UInt8} {ys zs : Bytes}
     (h : List.Slice code.toList k ((b :: ys) ++ zs))
     (hb : noPushBefore code k 32 = true)
     (hs : s = ys.length + 1)
@@ -2983,7 +2983,7 @@ private def scanStarts : List UInt8 → Nat → List Bool
   | _ :: bs, n + 1 => false :: scanStarts bs n
   | b :: bs, 0 => true :: scanStarts bs (pushWidth b)
 
-private lemma scanStarts_skip (xs : List UInt8) :
+private theorem scanStarts_skip (xs : List UInt8) :
     ∀ n, n ≤ xs.length →
       scanStarts xs n = List.replicate n false ++ scanStarts (xs.drop n) 0 := by
   intro n
@@ -2999,7 +2999,7 @@ private lemma scanStarts_skip (xs : List UInt8) :
       rw [ih bs hbs]
       simp [List.drop, List.replicate_succ, List.cons_append]
 
-private lemma getD_replicate_shift (q j : Nat) (xs : List Bool) :
+private theorem getD_replicate_shift (q j : Nat) (xs : List Bool) :
     (List.replicate q false ++ xs).getD (q + j) false = xs.getD j false := by
   induction q with
   | zero => simp
@@ -3017,7 +3017,7 @@ def opStarts (cd : ByteArray) : List Bool :=
 
 /-- `instStarts` reads `cd.data.toList`, a projection, because `ByteArray.toList`'s
 index loop is quadratic under kernel reduction; the two lists are equal. -/
-private lemma opStarts_eq_scanStarts (cd : ByteArray) : opStarts cd = scanStarts cd.toList 0 := by
+private theorem opStarts_eq_scanStarts (cd : ByteArray) : opStarts cd = scanStarts cd.toList 0 := by
   rw [opStarts, ByteArray.toList_eq_toList_data']
 
 def opStartAt (cd : ByteArray) (k : Nat) : Bool :=
@@ -3033,7 +3033,7 @@ private def ScanCover (xs : List UInt8) (k : Nat) : Prop :=
   ∃ pre b ys rest, xs = pre ++ (b :: ys) ++ rest ∧ CompleteInstructions pre ∧
     pre.length + 1 + ys.length = k ∧ ys.length < pushWidth b
 
-private lemma scanStarts_false_cover :
+private theorem scanStarts_false_cover :
     ∀ n, ∀ xs : List UInt8, xs.length = n →
       ∀ k, k < xs.length →
       (scanStarts xs 0).getD k false = false → ScanCover xs k := by
@@ -3101,7 +3101,7 @@ private def ScanPrefix (xs : List UInt8) (rem k : Nat) : Prop :=
   ∃ ys pre rest, xs = ys ++ pre ++ rest ∧ ys.length = rem ∧
     rem ≤ k ∧ k < xs.length ∧ pre.length = k - rem ∧ CompleteInstructions pre
 
-private lemma scanPrefix_cons_skip :
+private theorem scanPrefix_cons_skip :
     ScanPrefix (b :: bs) (r + 1) (j + 1) ↔ ScanPrefix bs r j := by
   constructor
   · rintro ⟨ys, pre, rest, heq, hys, hrj, hbound, hpre, hi⟩
@@ -3120,12 +3120,12 @@ private lemma scanPrefix_cons_skip :
       omega
     · omega
 
-private lemma completeInstructions_cons_inversion {b : UInt8} {xs : List UInt8} (h : CompleteInstructions (b :: xs)) :
+private theorem completeInstructions_cons_inversion {b : UInt8} {xs : List UInt8} (h : CompleteInstructions (b :: xs)) :
     ∃ ys rest, xs = ys ++ rest ∧ ys.length = pushWidth b ∧ CompleteInstructions rest := by
   cases h with
   | step b ys rest hy hr => exact ⟨ys, rest, rfl, hy, hr⟩
 
-private lemma pushWidth_spec (b : UInt8) :
+private theorem pushWidth_spec (b : UInt8) :
     (96 ≤ b.toNat ∧ b.toNat ≤ 127 ∧ pushWidth b = b.toNat - 95) ∨
     ((b.toNat < 96 ∨ 127 < b.toNat) ∧ pushWidth b = 0) := by
   unfold pushWidth
@@ -3136,7 +3136,7 @@ private lemma pushWidth_spec (b : UInt8) :
     · omega
     · simp [h]
 
-private lemma noPushBefore_completeInstructions {cd : ByteArray} {k : Nat}
+private theorem noPushBefore_completeInstructions {cd : ByteArray} {k : Nat}
     {pre rest : List UInt8}
     (hslice : List.Slice cd.toList k (pre ++ rest))
     (hb : noPushBefore cd k 32 = true) (hpre : CompleteInstructions pre) :
@@ -3170,7 +3170,7 @@ private lemma noPushBefore_completeInstructions {cd : ByteArray} {k : Nat}
     · simpa [List.length_append, Nat.add_assoc, Nat.add_left_comm,
         Nat.add_comm] using hslice'
 
-private lemma scanStarts_true_iff :
+private theorem scanStarts_true_iff :
     ∀ n, ∀ xs : List UInt8, xs.length = n →
       ∀ rem k, k < xs.length →
       ((scanStarts xs rem).getD k false = true ↔ ScanPrefix xs rem k) := by
@@ -3185,7 +3185,9 @@ private lemma scanStarts_true_iff :
       cases rem with
       | zero =>
         cases k with
-        | zero => simp [scanStarts, ScanPrefix, CompleteInstructions.nil]
+        | zero =>
+          simp only [scanStarts, List.getD_cons_zero]
+          exact ⟨fun _ => ⟨[], [], b :: bs, rfl, rfl, Nat.zero_le _, by simp, rfl, .nil⟩, fun _ => trivial⟩
         | succ j =>
           simp only [scanStarts, List.getD_cons_succ]
           have hbs : bs.length = n - 1 := by omega
@@ -3235,7 +3237,7 @@ private lemma scanStarts_true_iff :
           have hi := ih bs.length (by omega) bs rfl rem j hj
           rw [hi, scanPrefix_cons_skip]
 
-private lemma noPushBefore_of_scan_start {cd : ByteArray} {k : Nat}
+private theorem noPushBefore_of_scan_start {cd : ByteArray} {k : Nat}
     (hk : k < cd.size) (hstart : opStartAt cd k = true) :
     noPushBefore cd k 32 = true := by
   have hk' : k < cd.toList.length := by
@@ -3254,7 +3256,7 @@ private lemma noPushBefore_of_scan_start {cd : ByteArray} {k : Nat}
   have hpre_len : pre.length = k := by simpa using hpre
   simpa [hpre_len] using hno.1
 
-private lemma noPushBefore_iff_scan_start {cd : ByteArray} {k : Nat}
+private theorem noPushBefore_iff_scan_start {cd : ByteArray} {k : Nat}
     (hk : k < cd.size) :
     noPushBefore cd k 32 = true ↔ opStartAt cd k = true := by
   constructor
@@ -3618,7 +3620,7 @@ theorem State.canonical_iff {w : State} :
           w[a]? = some ac → Storage.Canonical ac.storage := by
   constructor
   · intro h a ac hac; exact h (a, ac) (State.mem_toList_iff.mpr hac)
-  · intro h e he; exact h e.1 e.2 (State.mem_toList_iff.mp (by simpa using he))
+  · intro h e he; rcases e with ⟨a, ac⟩; exact h a ac (State.mem_toList_iff.mp he)
 
 theorem State.canonical_empty : State.Canonical .empty := by
   rw [State.canonical_iff]; intro a ac hac; simp at hac
@@ -3662,7 +3664,7 @@ theorem State.noNil_iff {w : State} :
     State.NoNil w ↔ ∀ (a : Address) (ac : Account), w[a]? = some ac → ac ≠ Account.nil := by
   constructor
   · intro h a ac hac; exact h (a, ac) (State.mem_toList_iff.mpr hac)
-  · intro h e he; exact h e.1 e.2 (State.mem_toList_iff.mp (by simpa using he))
+  · intro h e he; rcases e with ⟨a, ac⟩; exact h a ac (State.mem_toList_iff.mp he)
 
 /-- Canonicality with `NoNil` recovers the former sparse-state invariant. -/
 theorem State.canonical_noNil_iff {w : State} :
@@ -3931,7 +3933,7 @@ theorem TransientStorage.canonical_iff {τ : TransientStorage} :
           τ[a]? = some s → s ≠ Storage.empty ∧ Storage.Canonical s := by
   constructor
   · intro h a s hs; exact h (a, s) (TransientStorage.mem_toList_iff.mpr hs)
-  · intro h e he; exact h e.1 e.2 (TransientStorage.mem_toList_iff.mp (by simpa using he))
+  · intro h e he; rcases e with ⟨a, s⟩; exact h a s (TransientStorage.mem_toList_iff.mp he)
 
 theorem TransientStorage.canonical_empty : TransientStorage.Canonical .empty := by
   rw [TransientStorage.canonical_iff]; intro a s hs; simp at hs

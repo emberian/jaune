@@ -377,7 +377,7 @@ theorem OnboardingSpec.mem_some {P : Preset} {ctx : Context} {V : List BLSPubkey
     t ∈ K ∨ t ∈ R ∨ t ∈ T ∨ t ∈ X := by
   have := (S.partition.mem_iff (a := t)).mpr (List.mem_finRange t)
   simp only [List.mem_append] at this
-  tauto
+  rcases this with ((h | h) | h) | h <;> simp [h]
 
 /-- Membership in each class is its step's condition. -/
 theorem OnboardingSpec.mem_iff {P : Preset} {ctx : Context} {V : List BLSPubkey}
@@ -469,7 +469,7 @@ theorem OnboardingSpec.pubkeys_nodup {P : Preset} {ctx : Context} {V : List BLSP
   apply (S.register c hc).2.1
   unfold registrationBefore
   rw [e.symm]
-  exact List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, by simpa using hac⟩)
+  exact List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, decide_eq_true (Fin.lt_def.mp hac)⟩)
 
 theorem sum_ite_zero {α : Type} {R : List α} {p : α → Bool} (hp : ∀ r ∈ R, p r = false) (a : Nat) :
     (R.map (fun r => if p r = true then a else 0)).sum = 0 := by
@@ -542,7 +542,7 @@ theorem sum_topUpTotal {Q : List PendingDeposit} {R : List (Fin Q.length)} (hR :
     · rintro ⟨_, h⟩
       exact List.inj_on_of_nodup_map hpk hr hr0.1 ((pubkey_beq_iff.mp h).symm.trans he.symm)
     · rintro rfl
-      exact ⟨by simpa using hr0.2, pubkey_beq_iff.mpr he.symm⟩
+      exact ⟨Fin.lt_def.mpr (by simpa using hr0.2), pubkey_beq_iff.mpr he.symm⟩
 
 theorem records_balances {P : Preset} {Q : List PendingDeposit} {T : List (Fin Q.length)} :
     ∀ {R : List (Fin Q.length)} {bs : List JauneConsensus.Gloas.Builder},
@@ -572,7 +572,7 @@ theorem OnboardingSpec.later_same_pubkey_topUp {P : Preset} {ctx : Context} {V :
   refine (S.mem_iff t).2.2.1.mpr ⟨?_, ?_⟩
   · rw [hpk]; exact (S.register r hr).1
   · rw [hpk]
-    exact List.mem_map_of_mem (List.mem_filter.mpr ⟨hr, by simpa using hrt⟩)
+    exact List.mem_map_of_mem (List.mem_filter.mpr ⟨hr, decide_eq_true (Fin.lt_def.mp hrt)⟩)
 
 /-! ## The loop meets the specification -/
 
@@ -678,9 +678,9 @@ theorem count_push {m : Nat} {s : Fin m → Nat} {e : Fin m}
   have hxe : x = e ↔ x.val = e.val := Fin.ext_iff
   by_cases hx : x.val = e.val
   · rw [ite_eq_left (hxe.mpr hx)]
-    split_ifs at this ⊢ <;> omega
+    split at this <;> split <;> omega
   · rw [ite_eq_right (fun h => hx (hxe.mp h))]
-    split_ifs at this ⊢ <;> omega
+    split at this <;> split <;> omega
 
 /-- Appending `n` to `K` (steps 1-3). -/
 theorem Invariant.appendKept {e : Fin Q.length} {K R T X : List (Fin Q.length)} {st : GloasState P} {acc : Array PendingDeposit}
@@ -921,15 +921,39 @@ theorem fold_invariant {Varr : Array BLSPubkey} (hV : Varr.toList = V)
     cases h
     exact I.step (e := ⟨n, by omega⟩) hV hE hr
 
+private theorem forall₂_of_getElem {α β : Type} {R : α → β → Prop} :
+    ∀ {l₁ : List α} {l₂ : List β}, l₁.length = l₂.length →
+      (∀ (k : Nat) (h1 : k < l₁.length) (h2 : k < l₂.length), R l₁[k] l₂[k]) →
+      List.Forall₂ R l₁ l₂
+  | [], [], _, _ => .nil
+  | a :: l₁, b :: l₂, hlen, h =>
+    .cons (h 0 (by simp) (by simp))
+      (forall₂_of_getElem (by simpa using hlen) fun k h1 h2 =>
+        h (k + 1) (by simpa using h1) (by simpa using h2))
+
+private theorem count_eq_one_of_nodup_mem {α : Type} [BEq α] [LawfulBEq α]
+    {l : List α} (hnd : l.Nodup) {x : α} (hx : x ∈ l) : l.count x = 1 := by
+  induction l with
+  | nil => simp at hx
+  | cons a as ih =>
+    have ⟨hna, hnd'⟩ := List.pairwise_cons.mp hnd
+    rcases List.mem_cons.mp hx with rfl | hx'
+    · rw [List.count_cons_self]
+      have h0 : as.count x = 0 := List.count_eq_zero.mpr fun h => hna x h rfl
+      omega
+    · have hne : a ≠ x := hna x hx'
+      rw [List.count_cons_of_ne (by simpa [beq_iff_eq] using hne)]
+      exact ih hnd' hx'
+
 /-- At the end of the queue the invariant is the specification. -/
 theorem Invariant.spec {K R T X : List (Fin Q.length)} {st : GloasState P} {acc : Array PendingDeposit}
     (I : Invariant P ctx V Q st0 Q.length K R T X st acc) :
     OnboardingSpec P ctx V Q K R T X st.builders.toArray.toList acc.toList := by
   refine ⟨List.perm_iff_count.mpr (fun x => ?_), I.increasing, I.keep, I.register, I.dropped,
-    I.topUp, I.kept, List.forall₂_iff_get.mpr ⟨by simp [I.size], fun k h1 h2 => ?_⟩⟩
+    I.topUp, I.kept, forall₂_of_getElem (by simp [I.size]) (fun k h1 h2 => ?_)⟩
   · rw [List.count_append, List.count_append, List.count_append, I.count x,
-      List.count_eq_one_of_mem (List.nodup_finRange _) (List.mem_finRange x), ite_eq_left x.isLt]
-  · simp only [List.get_eq_getElem, Array.getElem_toList]
+      count_eq_one_of_nodup_mem (List.nodup_finRange _) (List.mem_finRange x), ite_eq_left x.isLt]
+  · simp only [Array.getElem_toList]
     exact I.records k h1 (by simpa using h2)
 
 end Loop

@@ -602,9 +602,11 @@ theorem State.of_subtractBalance {st st' : Jaune.State} {ct : Address} {wad : U2
     (h : st.subtractBalance ct wad = some st') :
     wad ≤ st.balance ct ∧ st' = st.setBalance ct (st.balance ct - wad) := by
   unfold State.subtractBalance at h
-  split_ifs at h with h_lt
-  cases h
-  exact ⟨U256.not_lt.mp h_lt, rfl⟩
+  split at h
+  · cases h
+  · rename_i h_lt
+    cases h
+    exact ⟨U256.not_lt.mp h_lt, rfl⟩
 
 theorem State.incrementNonce_get_balance {st : Jaune.State} {adr a : Address} :
     ((st.incrementNonce adr).get a).balance = (st.get a).balance := by

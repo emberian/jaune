@@ -1,14 +1,430 @@
+import Std.Data.HashSet
+
 -- Basic.lean : generic definitions and lemmas (e.g. for Booleans, lists,
 -- bit vectors and bytes) that are useful for but not specific to Blanc
 
-import Mathlib.Data.Nat.Basic
-import Mathlib.Data.List.Lemmas
-import Mathlib.Data.List.TakeDrop
--- `List.length_dropWhile_le` (used in `EC.lean`) reached us transitively from
--- another `Mathlib.Data.List` module before mathlib v4.32.1; import it directly.
-import Mathlib.Data.List.TakeWhile
-import Mathlib.Data.UInt
-import Mathlib.Tactic.NormNum
+/-! Zero-Mathlib Lean 4 Core/Std compatibility shims. -/
+
+notation "ℕ" => Nat
+
+/-- Minimal `Preorder` typeclass (zero-Mathlib replacement). -/
+class Preorder (α : Type u) extends LE α, LT α where
+  le_refl : ∀ a : α, a ≤ a
+  le_trans : ∀ a b c : α, a ≤ b → b ≤ c → a ≤ c
+  lt := fun a b => a ≤ b ∧ ¬ b ≤ a
+  lt_iff_le_not_ge : ∀ a b : α, a < b ↔ a ≤ b ∧ ¬ b ≤ a := by intros; rfl
+
+/-- Minimal `PartialOrder` typeclass (zero-Mathlib replacement). -/
+class PartialOrder (α : Type u) extends Preorder α where
+  le_antisymm : ∀ a b : α, a ≤ b → b ≤ a → a = b
+
+/-- Minimal `LinearOrder` typeclass (zero-Mathlib replacement). -/
+class LinearOrder (α : Type u) extends PartialOrder α where
+  le_total : ∀ a b : α, a ≤ b ∨ b ≤ a
+  toDecidableLE : DecidableRel (· ≤ · : α → α → Prop)
+
+attribute [instance_reducible, instance] LinearOrder.toDecidableLE
+
+@[refl, simp] theorem le_refl {α : Type u} [Preorder α] (a : α) : a ≤ a := Preorder.le_refl a
+theorem le_rfl {α : Type u} [Preorder α] {a : α} : a ≤ a := le_refl a
+theorem le_trans {α : Type u} [Preorder α] {a b c : α} (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c :=
+  Preorder.le_trans a b c h₁ h₂
+theorem le_of_eq {α : Type u} [Preorder α] {a b : α} (h : a = b) : a ≤ b := h ▸ le_refl a
+theorem le_antisymm {α : Type u} [PartialOrder α] {a b : α} (h₁ : a ≤ b) (h₂ : b ≤ a) : a = b :=
+  PartialOrder.le_antisymm a b h₁ h₂
+theorem le_total {α : Type u} [LinearOrder α] (a b : α) : a ≤ b ∨ b ≤ a :=
+  LinearOrder.le_total a b
+theorem lt_iff_le_not_ge {α : Type u} [Preorder α] {a b : α} : a < b ↔ a ≤ b ∧ ¬ b ≤ a :=
+  Preorder.lt_iff_le_not_ge a b
+theorem le_of_lt {α : Type u} [Preorder α] {a b : α} (h : a < b) : a ≤ b :=
+  (lt_iff_le_not_ge.mp h).1
+@[simp] theorem lt_irrefl {α : Type u} [Preorder α] (a : α) : ¬ a < a := fun h =>
+  (lt_iff_le_not_ge.mp h).2 (le_refl a)
+theorem not_le_of_gt {α : Type u} [Preorder α] {a b : α} (h : a < b) : ¬ b ≤ a :=
+  (lt_iff_le_not_ge.mp h).2
+theorem not_iff_not {p q : Prop} : (¬ p ↔ ¬ q) ↔ (p ↔ q) := by
+  constructor
+  · intro h
+    constructor
+    · intro hp; exact Classical.byContradiction fun hnq => h.mpr hnq hp
+    · intro hq; exact Classical.byContradiction fun hnp => h.mp hnp hq
+  · intro h
+    exact ⟨fun hnp hq => hnp (h.mpr hq), fun hnq hp => hnq (h.mp hp)⟩
+theorem not_iff_comm {p q : Prop} : (¬ p ↔ q) ↔ (¬ q ↔ p) := by
+  constructor
+  · intro h
+    exact ⟨fun hnq => Classical.byContradiction fun hnp => hnq (h.mp hnp),
+           fun hp hq => h.mpr hq hp⟩
+  · intro h
+    exact ⟨fun hnp => Classical.byContradiction fun hnq => hnp (h.mp hnq),
+           fun hq hp => h.mpr hp hq⟩
+theorem lt_asymm {α : Type u} [Preorder α] {a b : α} (h : a < b) : ¬ b < a := fun h' =>
+  (lt_iff_le_not_ge.mp h).2 (le_of_lt h')
+theorem lt_trans {α : Type u} [Preorder α] {a b c : α} (h₁ : a < b) (h₂ : b < c) : a < c := by
+  rw [lt_iff_le_not_ge] at h₁ h₂ ⊢
+  exact ⟨le_trans h₁.1 h₂.1, fun hca => h₁.2 (le_trans h₂.1 hca)⟩
+theorem lt_of_le_of_lt {α : Type u} [Preorder α] {a b c : α} (h₁ : a ≤ b) (h₂ : b < c) : a < c := by
+  rw [lt_iff_le_not_ge] at h₂ ⊢
+  exact ⟨le_trans h₁ h₂.1, fun hca => h₂.2 (le_trans hca h₁)⟩
+theorem lt_of_lt_of_le {α : Type u} [Preorder α] {a b c : α} (h₁ : a < b) (h₂ : b ≤ c) : a < c := by
+  rw [lt_iff_le_not_ge] at h₁ ⊢
+  exact ⟨le_trans h₁.1 h₂, fun hca => h₁.2 (le_trans h₂ hca)⟩
+theorem ne_of_lt {α : Type u} [Preorder α] {a b : α} (h : a < b) : a ≠ b := fun heq =>
+  lt_irrefl a (heq ▸ h)
+theorem not_le {α : Type u} [LinearOrder α] {a b : α} : ¬ a ≤ b ↔ b < a := by
+  constructor
+  · intro h
+    rcases le_total a b with hab | hba
+    · exact absurd hab h
+    · exact lt_iff_le_not_ge.mpr ⟨hba, h⟩
+  · intro h
+    exact (lt_iff_le_not_ge.mp h).2
+theorem not_lt {α : Type u} [LinearOrder α] {a b : α} : ¬ a < b ↔ b ≤ a := by
+  constructor
+  · intro h
+    rcases le_total b a with hba | hab
+    · exact hba
+    · cases LinearOrder.toDecidableLE b a with
+      | isTrue hba => exact hba
+      | isFalse hba => exact absurd (lt_iff_le_not_ge.mpr ⟨hab, hba⟩) h
+  · intro h hlt
+    exact (lt_iff_le_not_ge.mp hlt).2 h
+theorem le_of_not_gt {α : Type u} [LinearOrder α] {a b : α} (h : ¬ b < a) : a ≤ b :=
+  not_lt.mp h
+theorem le_iff_lt_or_eq {α : Type u} [PartialOrder α] {a b : α} : a ≤ b ↔ a < b ∨ a = b := by
+  constructor
+  · intro h
+    by_cases hba : b ≤ a
+    · exact Or.inr (le_antisymm h hba)
+    · exact Or.inl (lt_iff_le_not_ge.mpr ⟨h, hba⟩)
+  · rintro (h | rfl)
+    · exact le_of_lt h
+    · exact le_refl _
+
+instance : LinearOrder Nat where
+  le_refl := Nat.le_refl
+  le_trans := @Nat.le_trans
+  le_antisymm := @Nat.le_antisymm
+  le_total := Nat.le_total
+  lt_iff_le_not_ge _ _ := Nat.lt_iff_le_and_not_ge
+  toDecidableLE := inferInstance
+
+instance : LinearOrder Int where
+  le_refl := Int.le_refl
+  le_trans := @Int.le_trans
+  le_antisymm := @Int.le_antisymm
+  le_total := Int.le_total
+  lt_iff_le_not_ge _ _ := by omega
+  toDecidableLE := inferInstance
+
+instance {m : Nat} : LinearOrder (Fin m) where
+  le_refl a := Nat.le_refl a.val
+  le_trans _ _ _ := Nat.le_trans
+  le_antisymm a b h1 h2 := Fin.ext (Nat.le_antisymm h1 h2)
+  le_total a b := Nat.le_total a.val b.val
+  lt_iff_le_not_ge _ _ := Nat.lt_iff_le_and_not_ge
+  toDecidableLE _ _ := inferInstanceAs (Decidable (_ ≤ _))
+
+theorem transCmp_of_linearOrder {α : Type u} [LinearOrder α] [Ord α]
+    [DecidableEq α] [DecidableLT α]
+    (hcmp : ∀ a b : α, (compare a b : Ordering) = compareOfLessAndEq a b) :
+    Std.TransCmp (compare : α → α → Ordering) where
+  eq_swap {a b} := by
+    rw [hcmp a b, hcmp b a]
+    unfold compareOfLessAndEq
+    by_cases hab : a < b
+    · have hba : ¬ b < a := lt_asymm hab
+      have hne : b ≠ a := (ne_of_lt hab).symm
+      simp [hab, hba, hne]
+    · by_cases heq : a = b
+      · subst heq; simp [lt_irrefl]
+      · have hba : b < a := by
+          rcases le_total a b with h | h
+          · exact absurd (lt_iff_le_not_ge.mpr ⟨h, fun h' => heq (le_antisymm h h')⟩) hab
+          · exact lt_iff_le_not_ge.mpr ⟨h, fun h' => heq (le_antisymm h' h)⟩
+        simp [hab, heq, hba]
+  isLE_trans {a b c} h₁ h₂ := by
+    rw [hcmp a b] at h₁
+    rw [hcmp b c] at h₂
+    rw [hcmp a c]
+    have toLE : ∀ x y : α, (compareOfLessAndEq x y).isLE = true → x ≤ y := by
+      intro x y h
+      unfold compareOfLessAndEq at h
+      split at h
+      · exact le_of_lt ‹_›
+      · split at h
+        · exact le_of_eq ‹_›
+        · cases h
+    have hab : a ≤ b := toLE a b h₁
+    have hbc : b ≤ c := toLE b c h₂
+    have hac : a ≤ c := le_trans hab hbc
+    unfold compareOfLessAndEq
+    split
+    · rfl
+    · split
+      · rfl
+      · rename_i hnl hne
+        exact absurd (lt_iff_le_not_ge.mpr ⟨hac, fun hca => hne (le_antisymm hac hca)⟩) hnl
+
+abbrev em := Classical.em
+abbrev congr_arg := @congrArg
+abbrev pow_succ := @Nat.pow_succ
+abbrev pow_add := @Nat.pow_add
+abbrev pow_one := @Nat.pow_one
+abbrev mul_one := @Nat.mul_one
+abbrev one_mul := @Nat.one_mul
+abbrev mul_lt_mul_of_pos_left := @Nat.mul_lt_mul_of_pos_left
+theorem _root_.Nat.le.trans {a b c : Nat} (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c := Nat.le_trans h₁ h₂
+theorem _root_.Nat.le.trans_lt {a b c : Nat} (h₁ : a ≤ b) (h₂ : b < c) : a < c := Nat.lt_of_le_of_lt h₁ h₂
+theorem _root_.Nat.lt.trans {a b c : Nat} (h₁ : a < b) (h₂ : b < c) : a < c := Nat.lt_trans h₁ h₂
+theorem _root_.Nat.lt.le {a b : Nat} (h : a < b) : a ≤ b := Nat.le_of_lt h
+theorem not_not {p : Prop} : ¬ ¬ p ↔ p := ⟨Classical.byContradiction, fun hp hnp => hnp hp⟩
+abbrev _root_.Bool.and_eq_true_eq_eq_true_and_eq_true := @Bool.and_eq_true
+theorem _root_.Bool.eq_true_of_not_eq_false {b : Bool} (h : b ≠ false) : b = true := by
+  cases b <;> simp_all
+theorem _root_.Eq.le {α : Type u} [Preorder α] {a b : α} (h : a = b) : a ≤ b := h ▸ le_refl a
+theorem _root_.Eq.trans_le {α : Type u} [Preorder α] {a b c : α} (h₁ : a = b) (h₂ : b ≤ c) : a ≤ c :=
+  h₁ ▸ h₂
+theorem _root_.Eq.trans_lt {α : Type u} [Preorder α] {a b c : α} (h₁ : a = b) (h₂ : b < c) : a < c :=
+  h₁ ▸ h₂
+theorem _root_.LE.le.trans_eq {α : Type u} [Preorder α] {a b c : α} (h₁ : a ≤ b) (h₂ : b = c) : a ≤ c :=
+  h₂ ▸ h₁
+theorem _root_.LT.lt.trans_eq {α : Type u} [Preorder α] {a b c : α} (h₁ : a < b) (h₂ : b = c) : a < c :=
+  h₂ ▸ h₁
+
+instance _root_.Except.instDecidableEq {ε : Type u} {α : Type v} [DecidableEq ε] [DecidableEq α] :
+    DecidableEq (Except ε α)
+  | .error e₁, .error e₂ =>
+    match decEq e₁ e₂ with
+    | isTrue h => isTrue (h ▸ rfl)
+    | isFalse h => isFalse fun h' => by cases h'; exact h rfl
+  | .ok a₁, .ok a₂ =>
+    match decEq a₁ a₂ with
+    | isTrue h => isTrue (h ▸ rfl)
+    | isFalse h => isFalse fun h' => by cases h'; exact h rfl
+  | .error _, .ok _ => isFalse fun h => by cases h
+  | .ok _, .error _ => isFalse fun h => by cases h
+theorem _root_.Nat.strong_induction_on {p : Nat → Prop} (n : Nat)
+    (h : ∀ n, (∀ m, m < n → p m) → p n) : p n := Nat.strongRecOn n h
+
+theorem _root_.List.replicate_add {α : Type u} (m n : Nat) (a : α) :
+    List.replicate (m + n) a = List.replicate m a ++ List.replicate n a := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [Nat.succ_add, List.replicate_succ, List.replicate_succ, List.cons_append, ih]
+
+inductive _root_.List.Forall₂ {α : Type u} {β : Type v} (R : α → β → Prop) : List α → List β → Prop
+  | nil : List.Forall₂ R [] []
+  | cons {a b l₁ l₂} : R a b → List.Forall₂ R l₁ l₂ → List.Forall₂ R (a :: l₁) (b :: l₂)
+
+theorem _root_.List.nodup_singleton {α : Type u} (a : α) : [a].Nodup :=
+  List.pairwise_singleton _ _
+
+theorem _root_.List.Nodup.getElem_inj_iff {α : Type u} {l : List α} (h : l.Nodup)
+    {i j : Nat} {hi : i < l.length} {hj : j < l.length} : l[i] = l[j] ↔ i = j := by
+  constructor
+  · intro heq
+    have hp := List.pairwise_iff_getElem.mp h
+    rcases Nat.lt_trichotomy i j with hlt | rfl | hgt
+    · exact absurd heq (hp i j hi hj hlt)
+    · rfl
+    · exact absurd heq.symm (hp j i hj hi hgt)
+  · rintro rfl; rfl
+
+theorem _root_.List.inj_on_of_nodup_map {α : Type u} {β : Type v} {f : α → β} {l : List α}
+    (h : (l.map f).Nodup) {x y : α} (hx : x ∈ l) (hy : y ∈ l) (heq : f x = f y) : x = y := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
+  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hy
+  have hij : i = j :=
+    (List.Nodup.getElem_inj_iff h (hi := by simpa using hi) (hj := by simpa using hj)).mp
+      (by simpa using heq)
+  subst hij; rfl
+
+theorem _root_.List.Subset.antisymm_of_pairwise {α : Type u} [LinearOrder α]
+    {l₁ l₂ : List α} (h₁ : l₁.Pairwise (· < ·)) (h₂ : l₂.Pairwise (· < ·))
+    (s₁ : l₁ ⊆ l₂) (s₂ : l₂ ⊆ l₁) : l₁ = l₂ := by
+  induction l₁ generalizing l₂ with
+  | nil =>
+    cases l₂ with
+    | nil => rfl
+    | cons b bs => exact absurd (s₂ List.mem_cons_self) (by simp)
+  | cons a as ih =>
+    cases l₂ with
+    | nil => exact absurd (s₁ List.mem_cons_self) (by simp)
+    | cons b bs =>
+      have ha : a ∈ b :: bs := s₁ (by simp)
+      have hb : b ∈ a :: as := s₂ (by simp)
+      have hab : a = b := by
+        rcases List.mem_cons.mp ha with rfl | ha'
+        · rfl
+        · rcases List.mem_cons.mp hb with rfl | hb'
+          · rfl
+          · have h1 := (List.pairwise_cons.mp h₁).1 b hb'
+            have h2 := (List.pairwise_cons.mp h₂).1 a ha'
+            exact absurd h2 (lt_asymm h1)
+      subst hab
+      congr 1
+      refine ih (List.pairwise_cons.mp h₁).2 (List.pairwise_cons.mp h₂).2 ?_ ?_
+      · intro x hx
+        rcases List.mem_cons.mp (s₁ (List.mem_cons_of_mem a hx)) with rfl | hx'
+        · exact absurd ((List.pairwise_cons.mp h₁).1 x hx) (lt_irrefl x)
+        · exact hx'
+      · intro x hx
+        rcases List.mem_cons.mp (s₂ (List.mem_cons_of_mem a hx)) with rfl | hx'
+        · exact absurd ((List.pairwise_cons.mp h₂).1 x hx) (lt_irrefl x)
+        · exact hx'
+
+theorem _root_.List.mem_of_mem_filter {α : Type u} {p : α → Bool} {a : α} {l : List α}
+    (h : a ∈ l.filter p) : a ∈ l := (List.mem_filter.mp h).1
+
+/-- Minimal equivalence type (zero-Mathlib replacement for `Equiv`). -/
+structure Equiv (α : Sort u) (β : Sort v) where
+  toFun : α → β
+  invFun : β → α
+  left_inv : ∀ x, invFun (toFun x) = x
+  right_inv : ∀ y, toFun (invFun y) = y
+
+infixl:25 " ≃ " => Equiv
+
+theorem Equiv.injective {α : Sort u} {β : Sort v} (e : α ≃ β) {x y : α}
+    (h : e.toFun x = e.toFun y) : x = y := by
+  have := congrArg e.invFun h
+  rwa [e.left_inv, e.left_inv] at this
+theorem congr_arg₂ {α : Sort u} {β : Sort v} {γ : Sort w} (f : α → β → γ)
+    {x₁ x₂ : α} {y₁ y₂ : β} (hx : x₁ = x₂) (hy : y₁ = y₂) : f x₁ y₁ = f x₂ y₂ :=
+  hx ▸ hy ▸ rfl
+
+/-- Batteries-compatible `List.takeD`: take `n` elements, right-padding with `d`. -/
+def _root_.List.takeD {α : Type u} : Nat → List α → α → List α
+  | 0, _, _ => []
+  | n + 1, l, d => l.headD d :: l.tail.takeD n d
+
+@[simp] theorem _root_.List.takeD_zero {α : Type u} (xs : List α) (d : α) :
+    xs.takeD 0 d = [] := rfl
+
+@[simp] theorem _root_.List.takeD_succ {α : Type u} (n : Nat) (xs : List α) (d : α) :
+    xs.takeD (n + 1) d = xs.headD d :: xs.tail.takeD n d := rfl
+
+@[simp] theorem _root_.List.length_takeD {α : Type u} (n : Nat) (xs : List α) (d : α) :
+    (xs.takeD n d).length = n := by
+  induction n generalizing xs with
+  | zero => rfl
+  | succ n ih => simp [List.takeD, ih]
+
+theorem _root_.List.takeD_length {α : Type u} (n : Nat) (xs : List α) (d : α) :
+    (xs.takeD n d).length = n := List.length_takeD n xs d
+
+theorem _root_.List.takeD_eq_take {α : Type u} {n : Nat} {xs : List α} (d : α)
+    (h : n ≤ xs.length) : xs.takeD n d = xs.take n := by
+  induction n generalizing xs with
+  | zero => rfl
+  | succ n ih =>
+    cases xs with
+    | nil => simp at h
+    | cons x xs =>
+      simp only [List.takeD, List.headD, List.tail, List.take_succ_cons, List.cons.injEq, true_and]
+      exact ih (by simpa using h)
+
+/-- Batteries-compatible `List.Forall`. -/
+def _root_.List.Forall {α : Type u} (p : α → Prop) : List α → Prop
+  | [] => True
+  | x :: xs => p x ∧ List.Forall p xs
+
+@[simp] theorem _root_.List.forall_nil {α : Type u} (p : α → Prop) :
+    List.Forall p [] ↔ True := Iff.rfl
+
+@[simp] theorem _root_.List.forall_cons {α : Type u} (p : α → Prop) (x : α) (xs : List α) :
+    List.Forall p (x :: xs) ↔ p x ∧ List.Forall p xs := Iff.rfl
+
+theorem _root_.List.length_dropWhile_le {α : Type u} (p : α → Bool) (xs : List α) :
+    (xs.dropWhile p).length ≤ xs.length := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.dropWhile_cons]
+    cases p x <;> simp <;> omega
+
+/-- Minimal `List.IsChain` (zero-Mathlib replacement). -/
+inductive _root_.List.IsChain {α : Type u} (R : α → α → Prop) : List α → Prop
+  | nil : List.IsChain R []
+  | singleton (a : α) : List.IsChain R [a]
+  | cons_cons {a b : α} {l : List α} : R a b → List.IsChain R (b :: l) → List.IsChain R (a :: b :: l)
+
+def _root_.List.decidableIsChain {α : Type u} (R : α → α → Prop) [DecidableRel R] :
+    ∀ l : List α, Decidable (List.IsChain R l)
+  | [] => isTrue .nil
+  | [_] => isTrue (.singleton _)
+  | a :: b :: l =>
+    match inferInstanceAs (Decidable (R a b)), decidableIsChain R (b :: l) with
+    | isTrue h1, isTrue h2 => isTrue (.cons_cons h1 h2)
+    | isFalse h1, _ => isFalse fun h => by cases h; exact h1 ‹_›
+    | _, isFalse h2 => isFalse fun h => by cases h; exact h2 ‹_›
+
+instance _root_.List.instDecidableIsChain {α : Type u} (R : α → α → Prop) [DecidableRel R]
+    (l : List α) : Decidable (List.IsChain R l) := _root_.List.decidableIsChain R l
+
+theorem _root_.List.isChain_iff_getElem {α : Type u} {R : α → α → Prop} {l : List α} :
+    l.IsChain R ↔ ∀ i (hi : i + 1 < l.length), R l[i] l[i + 1] := by
+  induction l with
+  | nil =>
+    constructor
+    · intro _ i hi; simp at hi
+    · intro _; exact .nil
+  | cons a l ih =>
+    cases l with
+    | nil =>
+      constructor
+      · intro _ i hi; simp at hi
+      · intro _; exact .singleton a
+    | cons b l =>
+      constructor
+      · intro h i hi
+        cases h with
+        | cons_cons hab hbl =>
+          cases i with
+          | zero => exact hab
+          | succ i => exact (ih.mp hbl) i (by simpa using hi)
+      · intro h
+        refine .cons_cons (h 0 (by simp)) (ih.mpr fun i hi => ?_)
+        exact h (i + 1) (by simpa using hi)
+
+theorem _root_.List.IsChain.suffix {α : Type u} {R : α → α → Prop} {l₁ l₂ : List α}
+    (h : l₂.IsChain R) (hs : l₁ <:+ l₂) : l₁.IsChain R := by
+  obtain ⟨pre, rfl⟩ := hs
+  rw [List.isChain_iff_getElem] at h ⊢
+  intro i hi
+  have h' := h (pre.length + i) (by simp; omega)
+  simpa [List.getElem_append_right, Nat.add_assoc] using h'
+
+theorem _root_.List.IsChain.append {α : Type u} {R : α → α → Prop} {l₁ l₂ : List α}
+    (h₁ : l₁.IsChain R) (h₂ : l₂.IsChain R)
+    (hlink : ∀ x ∈ l₁.getLast?, ∀ y ∈ l₂.head?, R x y) : (l₁ ++ l₂).IsChain R := by
+  rw [List.isChain_iff_getElem] at h₁ h₂ ⊢
+  intro i hi
+  simp only [List.length_append] at hi
+  by_cases hlt : i + 1 < l₁.length
+  · simpa [List.getElem_append_left (by omega : i < l₁.length),
+      List.getElem_append_left hlt] using h₁ i hlt
+  · by_cases heq : i + 1 = l₁.length
+    · have hi1 : i < l₁.length := by omega
+      have hne1 : l₁ ≠ [] := by intro h; subst h; simp at hi1
+      have hne2 : l₂ ≠ [] := by intro h; subst h; simp at hi; omega
+      have hlast : l₁.getLast? = some l₁[i] := by
+        rw [List.getLast?_eq_getElem?]
+        have : l₁.length - 1 = i := by omega
+        rw [this, List.getElem?_eq_getElem hi1]
+      have hhead : l₂.head? = some l₂[0] := by
+        cases l₂ with
+        | nil => contradiction
+        | cons x xs => rfl
+      have hrel := hlink l₁[i] (by simp [hlast]) l₂[0] (by simp [hhead])
+      simpa [List.getElem_append_left hi1, List.getElem_append_right (by omega : l₁.length ≤ i + 1),
+        show i + 1 - l₁.length = 0 by omega] using hrel
+    · have hge : l₁.length ≤ i := by omega
+      have h2 := h₂ (i - l₁.length) (by omega)
+      have hidx : i + 1 - l₁.length = i - l₁.length + 1 := by omega
+      simpa [List.getElem_append_right hge,
+        List.getElem_append_right (by omega : l₁.length ≤ i + 1), hidx] using h2
 
 namespace Jaune
 
@@ -416,28 +832,35 @@ def U256.signextend (x y : U256) : U256 :=
       ((U256.max >>> (256 - (8 * (x.toNat + 1)))) &&& y)
   else y
 
+def List.decidableForall {ξ : Type u} {ρ : ξ → Prop} [∀ x : ξ, Decidable (ρ x)] :
+    ∀ xs : List ξ, Decidable (xs.Forall ρ)
+  | [] => isTrue trivial
+  | x :: xs =>
+    match inferInstanceAs (Decidable (ρ x)), List.decidableForall xs with
+    | isTrue h1, isTrue h2 => isTrue ⟨h1, h2⟩
+    | isFalse h1, _ => isFalse fun h => h1 h.1
+    | _, isFalse h2 => isFalse fun h => h2 h.2
+
 instance {ξ : Type u} {ρ : ξ → Prop} {xs : List ξ}
-    [d : ∀ x : ξ, Decidable (ρ x)] : Decidable (xs.Forall ρ) := by
-  induction xs with
-  | nil => apply instDecidableTrue
-  | cons x xs ih => simp; apply instDecidableAnd
+    [∀ x : ξ, Decidable (ρ x)] : Decidable (xs.Forall ρ) :=
+  List.decidableForall xs
 
 -- Option helpers, used by the partial list operations below.
 
-lemma of_bind_eq_some {ξ υ} {f : Option ξ} {g : ξ → Option υ} {y} :
+theorem of_bind_eq_some {ξ υ} {f : Option ξ} {g : ξ → Option υ} {y} :
     f >>= g = some y → ∃ x, f = some x ∧ g x = some y := by
   intro h; cases f with
   | none => cases h
   | some x => refine ⟨x, rfl, h⟩
 
-lemma of_pure_eq_some {ξ} {x y : ξ} : pure x = some y → x = y := by intro h; cases h; rfl
+theorem of_pure_eq_some {ξ} {x y : ξ} : pure x = some y → x = y := by intro h; cases h; rfl
 
-lemma of_guard_eq_some {p : Prop} [hd : Decidable p] {ξ} {ox : Option ξ} {x} :
+theorem of_guard_eq_some {p : Prop} [hd : Decidable p] {ξ} {ox : Option ξ} {x} :
     (do guard p; ox) = some x → p ∧ ox = some x := by
   intro h
   cases em p with
   | inl hp => simp [hp] at h; constructor <;> assumption
-  | inr hp => simp [guard, ite_eq_right hp] at h
+  | inr hp => simp [guard, ite_eq_right hp, failure, Bind.bind, Option.bind] at h
 
 def List.drop? {ξ : Type u} : Nat → List ξ → Option (List ξ)
   | 0, xs => some xs
@@ -512,7 +935,7 @@ theorem List.slice_cons_iff {ξ : Type u} {xs : List ξ} {m : Nat} {y} {ys} :
       | none => simp
       | some xs' => simp [take?]
     · rw [slice?_eq_cons_iff] at h
-      refine' ⟨h.left, _, h.right⟩
+      refine ⟨h.left, _, h.right⟩
   · rcases h with ⟨h, n, h'⟩
     refine ⟨_, slice?_eq_cons_iff.mpr ⟨h, h'⟩⟩
 
@@ -536,7 +959,7 @@ theorem List.of_take?_eq_append {ξ : Type u} {xs : List ξ}
     {n : Nat} {ys zs : List ξ} (h : take? n xs = some (ys ++ zs)) :
     take? ys.length xs = some ys ∧ xs.slice? ys.length zs.length = some zs := by
   induction ys generalizing n xs with
-  | nil => simp [slice?, drop?] at *; rw [← length_take? h]; refine' ⟨rfl, h⟩
+  | nil => simp [slice?, drop?] at *; rw [← length_take? h]; refine ⟨rfl, h⟩
   | cons y ys ih =>
     cases n <;> simp [take?] at h
     cases xs <;> simp [take?] at h
@@ -569,28 +992,28 @@ theorem List.take?_length {ξ : Type u} (xs : List ξ) :
   | cons x xs ih => simp [take?, ih]
 
 theorem List.slice_refl {ξ : Type u} (xs : List ξ) : List.Slice xs 0 xs := by
-  refine' ⟨xs.length, _⟩; simp [slice?, drop?, take?_length]
+  refine ⟨xs.length, ?_⟩; simp [slice?, drop?, take?_length]
 
 theorem List.append_slice_suffix {ξ : Type y} {xs ys : List ξ} :
     Slice (xs ++ ys) xs.length ys := by
   have h := slice_suffix <| slice_refl <| xs ++ ys
   rw [Nat.zero_add] at h; exact h
 
-lemma List.sliceD_succ {ξ} (xs : List ξ) (m n : Nat) (d : ξ) :
+theorem List.sliceD_succ {ξ} (xs : List ξ) (m n : Nat) (d : ξ) :
     xs.sliceD m (n + 1) d = xs.getD m d :: xs.sliceD (m + 1) n d := by
-  cases m <;> cases xs <;> simp [List.sliceD, takeD, List.getD, List.drop]
+  cases m <;> cases xs <;> simp [List.sliceD, List.getD, List.drop]
 
-lemma List.getD_eq_default {ξ} {xs : List ξ} {i : Nat} {d : ξ}
+theorem List.getD_eq_default {ξ} {xs : List ξ} {i : Nat} {d : ξ}
     (le : xs.length ≤ i) : xs.getD i d = d := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none_iff.mpr le]; rfl
 
-lemma List.drop_eq_of_drop?_eq_some {ξ} {xs ys : List ξ} {m : Nat} :
+theorem List.drop_eq_of_drop?_eq_some {ξ} {xs ys : List ξ} {m : Nat} :
     xs.drop? m = some ys → xs.drop m = ys := by
   induction m generalizing xs ys
   case zero => simp [List.drop?]
   case succ m ih => cases xs <;> simp [List.drop?]; apply ih
 
-lemma List.takeD_eq_of_take?_eq_some {ξ} {xs ys : List ξ} {m : Nat} {d} :
+theorem List.takeD_eq_of_take?_eq_some {ξ} {xs ys : List ξ} {m : Nat} {d} :
     xs.take? m = some ys → xs.takeD m d = ys := by
   induction m generalizing xs ys
   case zero => simp [List.take?]
@@ -599,20 +1022,20 @@ lemma List.takeD_eq_of_take?_eq_some {ξ} {xs ys : List ξ} {m : Nat} {d} :
     intro _ eq eq'; cases ys; {cases eq'}
     cases eq'; simp [ih eq]
 
-lemma List.sliceD_eq_of_slice?_eq_some {ξ} {xs ys : List ξ} {m n : Nat} {d} :
+theorem List.sliceD_eq_of_slice?_eq_some {ξ} {xs ys : List ξ} {m n : Nat} {d} :
     xs.slice? m n = some ys → xs.sliceD m n d = ys := by
   intro eq; simp only [List.slice?] at eq; simp only [List.sliceD]
   rcases of_bind_eq_some eq with ⟨zs, rw, rw'⟩
   rw [drop_eq_of_drop?_eq_some rw, takeD_eq_of_take?_eq_some rw']
 
-lemma List.of_getElem?_succ_eq_some {X} {l : List X} {k : ℕ} {x} :
+theorem List.of_getElem?_succ_eq_some {X} {l : List X} {k : ℕ} {x} :
     l[k + 1]? = some x → ∃ y, l[k]? = some y := by
   induction k generalizing l x with
   | zero =>
     match l with
     | [] => simp
     | [_] => simp
-    | (y :: _ :: _) => intro _; refine' ⟨y, rfl⟩
+    | (y :: _ :: _) => intro _; refine ⟨y, rfl⟩
   | succ k ih =>
     match l with
     | [] => simp
@@ -866,37 +1289,37 @@ def Hex.toUInt64? (hx : String) : Option UInt64 := do
 def Hex.toU256? (hx : String) : Option U256 := do
   Hex.toBytes hx >>= Bytes.toU256?
 
-lemma UInt16.length_toBytes (x : UInt16) : x.toBytes.length = 2 := rfl
-lemma UInt32.length_toBytes (x : UInt32) : x.toBytes.length = 4 := rfl
-lemma UInt64.length_toBytes (x : UInt64) : x.toBytes.length = 8 := rfl
-lemma U128.length_toBytes (x : U128) : x.toBytes.length = 16 := rfl
-lemma U256.length_toBytes (w : U256) : w.toBytes.length = 32 := rfl
+theorem UInt16.length_toBytes (x : UInt16) : x.toBytes.length = 2 := rfl
+theorem UInt32.length_toBytes (x : UInt32) : x.toBytes.length = 4 := rfl
+theorem UInt64.length_toBytes (x : UInt64) : x.toBytes.length = 8 := rfl
+theorem U128.length_toBytes (x : U128) : x.toBytes.length = 16 := rfl
+theorem U256.length_toBytes (w : U256) : w.toBytes.length = 32 := rfl
 
 theorem List.takeD_eq_self {ξ : Type u} {n : ℕ} {xs : List ξ} (x : ξ)
     (h : n = xs.length) : List.takeD n xs x = xs := by
   rw [takeD_eq_take x <| le_of_eq h, take_of_length_le <| le_of_eq h.symm]
 
-lemma Bytes.pack_eq_self {xs n} (h : xs.length = n) : Bytes.pack xs n = xs := by
+theorem Bytes.pack_eq_self {xs n} (h : xs.length = n) : Bytes.pack xs n = xs := by
   simp only [pack, List.takeRightD]
   rw [List.takeD_eq_self]
   · apply List.reverse_reverse
   · rw [List.length_reverse, h]
 
-lemma List.take_length_append {ξ} {xs ys : List ξ} :
+theorem List.take_length_append {ξ} {xs ys : List ξ} :
     List.take xs.length (xs ++ ys) = xs := by
   apply Eq.trans <| List.take_length_add_append 0
   simp [take_zero]
 
-lemma List.take_length_append' {ξ} {n} {xs ys : List ξ} (h : n = xs.length) :
+theorem List.take_length_append' {ξ} {n} {xs ys : List ξ} (h : n = xs.length) :
     List.take n (xs ++ ys) = xs := by
   rw [h]; apply List.take_length_append
 
-lemma List.drop_length_append {ξ} {xs ys : List ξ} :
+theorem List.drop_length_append {ξ} {xs ys : List ξ} :
     List.drop xs.length (xs ++ ys) = ys := by
   apply Eq.trans <| List.drop_length_add_append 0
   simp [drop_zero]
 
-lemma List.drop_length_append' {ξ} {n} {xs ys : List ξ} (h : n = xs.length) :
+theorem List.drop_length_append' {ξ} {n} {xs ys : List ξ} (h : n = xs.length) :
     List.drop n (xs ++ ys) = ys := by
   rw [h]; apply List.drop_length_append
 
@@ -906,26 +1329,26 @@ def Nat.clearLowBits (n m : ℕ) : ℕ := n >>> m <<< m
 infix:70 " ↾ " => Nat.lowBits
 infix:70 " ↿ " => Nat.clearLowBits
 
-lemma Nat.lowBits_eq (m n : Nat) : m ↾ n = m % (2 ^ n) := rfl
-lemma Nat.clearLowBits_eq (m n : Nat) : m ↿ n = (m >>> n) <<< n := rfl
+theorem Nat.lowBits_eq (m n : Nat) : m ↾ n = m % (2 ^ n) := rfl
+theorem Nat.clearLowBits_eq (m n : Nat) : m ↿ n = (m >>> n) <<< n := rfl
 
-lemma Nat.clearLowBits_le (a b : Nat) : a ↿ b ≤ a := by
+theorem Nat.clearLowBits_le (a b : Nat) : a ↿ b ≤ a := by
   rw [clearLowBits, shiftLeft_eq, shiftRight_eq_div_pow]
   apply Nat.div_mul_le_self
 
-lemma Nat.add_sub_mod_eq_sub {k m n : Nat}
+theorem Nat.add_sub_mod_eq_sub {k m n : Nat}
     (hm : m < k) (h : n ≤ m) : (k + m - n) % k = m - n := by
   rw [Nat.add_sub_assoc h, Nat.add_mod_left, Nat.mod_eq_of_lt]
   apply lt_of_le_of_lt (Nat.sub_le _ _) hm
 
-lemma two_le_32 : (2 : Nat) ≤ 32 := by omega
+theorem two_le_32 : (2 : Nat) ≤ 32 := by omega
 
-lemma Nat.mod_two_pow_succ {k m} :
+theorem Nat.mod_two_pow_succ {k m} :
     (k % (2 ^ (m + 1))) = (k / 2) % (2 ^ m) * 2 + k % 2 := by
   rw [Nat.pow_succ, Nat.mul_comm, Nat.mod_mul]
   rw [Nat.add_comm, Nat.mul_comm]
 
-lemma Nat.mod_two_pow_add {k m n : ℕ} :
+theorem Nat.mod_two_pow_add {k m n : ℕ} :
    k % 2 ^ (m + n) = k / 2 ^ n % 2 ^ m * 2 ^ n + k % 2 ^ n := by
  induction n generalizing k m with
  | zero => simp [Nat.mod_one]
@@ -942,55 +1365,55 @@ lemma Nat.mod_two_pow_add {k m n : ℕ} :
    rw [← Nat.pow_succ]
    rw [Nat.mod_two_pow_succ]
 
-lemma Nat.mod_two_pow_mul_two_pow {k m n : Nat} :
+theorem Nat.mod_two_pow_mul_two_pow {k m n : Nat} :
     (k % 2 ^ m) * 2 ^ n = (k * 2 ^ n) % 2 ^ (m + n) := by
   rw [Nat.mod_two_pow_add, Nat.mul_div_cancel]
   · simp [Nat.mul_mod_left]
   · apply Nat.pow_pos; omega
 
-lemma Nat.lowBits_shiftLeft {k m n : Nat} :
+theorem Nat.lowBits_shiftLeft {k m n : Nat} :
     (k ↾ m) <<< n = (k <<< n) ↾ (m + n) := by
   rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq]
   apply Nat.mod_two_pow_mul_two_pow
 
-lemma Nat.shiftLeft_lowBits_eq_zero_of_le {k m n : Nat} (h : m ≤ n) :
+theorem Nat.shiftLeft_lowBits_eq_zero_of_le {k m n : Nat} (h : m ≤ n) :
     (k <<< n) ↾ m = 0 := by
   rw [Nat.shiftLeft_eq]
   apply Nat.mod_eq_zero_of_dvd
   apply Nat.dvd_mul_left_of_dvd
   apply Nat.pow_dvd_pow _ h
 
-lemma Nat.exists_eq_shiftLeft_of_dvd {n x} (hx : 2 ^ n ∣ x) :
+theorem Nat.exists_eq_shiftLeft_of_dvd {n x} (hx : 2 ^ n ∣ x) :
     ∃ y, x = y <<< n := by
   rcases hx with ⟨y, ⟨_⟩⟩
   rw [Nat.mul_comm, ← Nat.shiftLeft_eq]
   refine ⟨y, rfl⟩
 
-lemma Nat.add_eq_or {n x y} (hx : 2 ^ n ∣ x) (hy : y < 2 ^ n) :
+theorem Nat.add_eq_or {n x y} (hx : 2 ^ n ∣ x) (hy : y < 2 ^ n) :
     x + y = x ||| y := by
   rcases exists_eq_shiftLeft_of_dvd hx with ⟨z, ⟨_⟩⟩
   rw [Nat.shiftLeft_add_eq_or_of_lt hy]
 
-lemma Nat.two_pow_dvd_shiftLeft {k m : Nat} : 2 ^ k ∣ m <<< k := by
+theorem Nat.two_pow_dvd_shiftLeft {k m : Nat} : 2 ^ k ∣ m <<< k := by
   rw [Nat.shiftLeft_eq]; apply Nat.dvd_mul_left
 
-lemma Nat.lowBits_add {k m n : ℕ} :
+theorem Nat.lowBits_add {k m n : ℕ} :
     k ↾ (m + n) = (((k >>> n) ↾ m) <<< n) ||| k ↾ n := by
   apply Eq.trans mod_two_pow_add
   rw [← Nat.shiftLeft_eq, ← Nat.shiftRight_eq_div_pow]
   apply add_eq_or two_pow_dvd_shiftLeft (Nat.mod_lt _ (Nat.pow_pos (by omega)))
 
-lemma Nat.lowBits_lt {x y : Nat} : x ↾ y < 2 ^ y :=
+theorem Nat.lowBits_lt {x y : Nat} : x ↾ y < 2 ^ y :=
   Nat.mod_lt _ (Nat.pow_pos (by omega))
 
-lemma Nat.lowBits_add_shiftRight {k m n : ℕ} :
+theorem Nat.lowBits_add_shiftRight {k m n : ℕ} :
     (k ↾ (m + n)) >>> n = (k >>> n) ↾ m := by
   rw [lowBits_add, shiftRight_eq_div_pow, or_div_two_pow]
   have rw : k ↾ n / 2 ^ n = 0 := by
     rw [div_eq_zero_iff_lt (Nat.pow_pos (by omega))]; apply lowBits_lt
   rw [rw, or_zero, ← shiftRight_eq_div_pow, shiftLeft_shiftRight]
 
-lemma Nat.add_mod_two_pow_distrib
+theorem Nat.add_mod_two_pow_distrib
     {m n x y : Nat} (hx : 2 ^ m ∣ x) (hy : y < 2 ^ m) :
     (x + y) % (2 ^ n) = x % (2 ^ n) + y % (2 ^ n) := by
   rw [add_eq_or hx hy, or_mod_two_pow]
@@ -1002,7 +1425,7 @@ lemma Nat.add_mod_two_pow_distrib
     have h' := Nat.pow_dvd_pow 2 (Nat.le_of_lt h)
     simp [@Nat.mod_eq_zero_of_dvd (2 ^ n) x (Nat.dvd_trans h' hx)]
 
-lemma Nat.add_highLow_mod {m n x x' y y' : Nat}
+theorem Nat.add_highLow_mod {m n x x' y y' : Nat}
     (hx' : x' < 2 ^ n) (hy' : y' < 2 ^ n) :
     ((x * 2 ^ n + x') + (y * 2 ^ n + y')) % 2 ^ (m + n)
       = (((x + y + (if x' + y' < 2 ^ n then 0 else 1)) % 2 ^ m) * 2 ^ n)
@@ -1030,7 +1453,7 @@ lemma Nat.add_highLow_mod {m n x x' y y' : Nat}
       rw [Nat.add_comm]
       apply congr_arg₂ _ (congr_arg₂ _ _ rfl) rfl
       rw [Nat.div_eq_iff (Nat.pow_pos (by omega)), Nat.one_mul]
-      refine' ⟨le_of_not_gt h, Nat.le_pred_of_lt _⟩
+      refine ⟨le_of_not_gt h, Nat.le_pred_of_lt ?_⟩
       apply Nat.add_lt_add_of_lt_of_le hx' (le_of_lt hy')
     rw [rw]; clear rw h
     rw [Nat.add_mod_two_pow_distrib (Nat.dvd_mul_left _ _)]
@@ -1039,11 +1462,11 @@ lemma Nat.add_highLow_mod {m n x x' y y' : Nat}
       · rw [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pow_pos (by omega))) pow_le)]
     · apply Nat.mod_lt _ <| Nat.pow_pos (by omega)
 
-lemma Nat.mul_two_pow_add_eq_shiftLeft_or {n x y : ℕ} (lt : y < 2 ^ n) :
+theorem Nat.mul_two_pow_add_eq_shiftLeft_or {n x y : ℕ} (lt : y < 2 ^ n) :
     x * 2 ^ n + y = x <<< n ||| y := by
   rw [← shiftLeft_eq]; apply add_eq_or two_pow_dvd_shiftLeft lt
 
-lemma Nat.shiftLeft_or_add_shiftLeft_or_lowBits_add {m n x x' y y' : Nat}
+theorem Nat.shiftLeft_or_add_shiftLeft_or_lowBits_add {m n x x' y y' : Nat}
     (x'_lt : x' < 2 ^ n) (y'_lt : y' < 2 ^ n) :
     ((x <<< n ||| x') + (y <<< n ||| y')) ↾ (m + n)
       = ( ((x + y + if x' + y' < 2 ^ n then 0 else 1) ↾ m) <<< n) |||
@@ -1053,7 +1476,7 @@ lemma Nat.shiftLeft_or_add_shiftLeft_or_lowBits_add {m n x x' y y' : Nat}
       (mul_two_pow_add_eq_shiftLeft_or lowBits_lt)
   rw [mul_two_pow_add_eq_shiftLeft_or x'_lt, mul_two_pow_add_eq_shiftLeft_or y'_lt]; rfl
 
-lemma Nat.sub_highLow_mod {m n x x' y y' : Nat}
+theorem Nat.sub_highLow_mod {m n x x' y y' : Nat}
     (hx' : x' < 2 ^ n) (hy : y < 2 ^ m) (hy' : y' < 2 ^ n) :
     (2 ^ (m + n) + (x * 2 ^ n + x') - (y * 2 ^ n + y')) % 2 ^ (m + n) =
     (((2 ^ m + x - y - (if x' < y' then 1 else 0)) % 2 ^ m) * 2 ^ n)
@@ -1096,7 +1519,7 @@ lemma Nat.sub_highLow_mod {m n x x' y y' : Nat}
     · rw [Nat.mod_eq_of_lt h_lt]
       rw [Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le h_lt h_le)]
 
-lemma Nat.add_shiftLeft_or_sub_shiftLeft_or_lowBits_add {m n x x' y y' : Nat}
+theorem Nat.add_shiftLeft_or_sub_shiftLeft_or_lowBits_add {m n x x' y y' : Nat}
     (x'_lt : x' < 2 ^ n) (y_lt : y < 2 ^ m) (y'_lt : y' < 2 ^ n) :
     (2 ^ (m + n) + (x <<< n ||| x') - (y <<< n ||| y')) ↾ (m + n) =
       (((2 ^ m + x - y - (if x' < y' then 1 else 0)) ↾ m) <<< n) |||
@@ -1106,7 +1529,7 @@ lemma Nat.add_shiftLeft_or_sub_shiftLeft_or_lowBits_add {m n x x' y y' : Nat}
       (mul_two_pow_add_eq_shiftLeft_or lowBits_lt)
   rw [mul_two_pow_add_eq_shiftLeft_or x'_lt, mul_two_pow_add_eq_shiftLeft_or y'_lt]; rfl
 
-lemma high_or_low_eq_self (n o : Nat) (h : n < 2 ^ (o + o)) :
+theorem high_or_low_eq_self (n o : Nat) (h : n < 2 ^ (o + o)) :
     (n >>> o % (2 ^ o)) <<< o % (2 ^ (o + o)) ||| n % (2 ^ o) = n := by
   have h_lt : (n >>> o) < 2 ^ o := by
     rw [Nat.shiftRight_eq_div_pow]
@@ -1135,22 +1558,22 @@ lemma high_or_low_eq_self (n o : Nat) (h : n < 2 ^ (o + o)) :
   rw [Nat.add_comm, Nat.mul_comm]
   apply Nat.mod_add_div
 
-lemma toUInt16_toUInt8 (n : UInt16) : n.toUInt8.toUInt16 = n % 256 :=
+theorem toUInt16_toUInt8 (n : UInt16) : n.toUInt8.toUInt16 = n % 256 :=
   UInt16.toUInt16_toUInt8 _
 
 -- `↾`-oriented restatements of the core shift lemmas: the codec proofs below
 -- normalize widths with `Nat.lo`, so they rewrite with these forms.
-lemma UInt16.toNat_shiftLeft_lowBits (a b : UInt16) :
+theorem UInt16.toNat_shiftLeft_lowBits (a b : UInt16) :
     (a <<< b).toNat = a.toNat <<< (b.toNat % 16) ↾ 16 :=
   UInt16.toNat_shiftLeft _ _
-lemma UInt32.toNat_shiftLeft_lowBits (a b : UInt32) :
+theorem UInt32.toNat_shiftLeft_lowBits (a b : UInt32) :
     (a <<< b).toNat = a.toNat <<< (b.toNat % 32) ↾ 32 :=
   UInt32.toNat_shiftLeft _ _
-lemma UInt64.toNat_shiftLeft_lowBits (a b : UInt64) :
+theorem UInt64.toNat_shiftLeft_lowBits (a b : UInt64) :
     (a <<< b).toNat = a.toNat <<< (b.toNat % 64) ↾ 64 :=
   UInt64.toNat_shiftLeft _ _
 
-lemma toUInt16_toBytes (x : UInt16) : x.toBytes.toUInt16 = x := by
+theorem toUInt16_toBytes (x : UInt16) : x.toBytes.toUInt16 = x := by
   simp only [UInt16.toBytes, Bytes.toUInt16, Bytes.getElem_packVector]
   rw [Bytes.pack_eq_self (by rfl)]
   simp
@@ -1158,10 +1581,10 @@ lemma toUInt16_toBytes (x : UInt16) : x.toBytes.toUInt16 = x := by
     UInt16.toNat_mod, UInt16.toNat_shiftRight, UInt16.toNat_mod]
   apply high_or_low_eq_self _ _ (UInt16.toNat_lt _)
 
-lemma toUInt32_toUInt16 (n : UInt32) : n.toUInt16.toUInt32 = n % 65536 := UInt32.toUInt32_toUInt16 _
-lemma toUInt64_toUInt32 (n : UInt64) : n.toUInt32.toUInt64 = n % 4294967296 := UInt64.toUInt64_toUInt32 _
+theorem toUInt32_toUInt16 (n : UInt32) : n.toUInt16.toUInt32 = n % 65536 := UInt32.toUInt32_toUInt16 _
+theorem toUInt64_toUInt32 (n : UInt64) : n.toUInt32.toUInt64 = n % 4294967296 := UInt64.toUInt64_toUInt32 _
 
-lemma toUInt32_toBytes (x : UInt32) : x.toBytes.toUInt32 = x := by
+theorem toUInt32_toBytes (x : UInt32) : x.toBytes.toUInt32 = x := by
   simp only [UInt32.toBytes, Bytes.toUInt32]
   have h_len : ∀ {a b : UInt16}, List.length (a.toBytes ++ b.toBytes) = 4 := by
     intros; rw [List.length_append, UInt16.length_toBytes, UInt16.length_toBytes]
@@ -1178,7 +1601,7 @@ lemma toUInt32_toBytes (x : UInt32) : x.toBytes.toUInt32 = x := by
   apply high_or_low_eq_self
   apply UInt32.toNat_lt
 
-lemma UInt64.toUInt64_toBytes (x : UInt64) : x.toBytes.toUInt64 = x := by
+theorem UInt64.toUInt64_toBytes (x : UInt64) : x.toBytes.toUInt64 = x := by
   simp only [UInt64.toBytes, Bytes.toUInt64]
   have h_len : ∀ {a b : UInt32}, List.length (a.toBytes ++ b.toBytes) = 8 := by
     intros; rw [List.length_append, UInt32.length_toBytes, UInt32.length_toBytes]
@@ -1221,10 +1644,10 @@ def Bytes.toU256 (xs : Bytes) : U256 := Bytes.toU256.go 0 0 0 0 xs
 -- Equation lemmas for the codec: leading zero bytes are inert, and the short
 -- concrete case that downstream proofs unfold. These replace the `pack`/`take`/
 -- `drop` reasoning the old definition invited.
-lemma Bytes.toU256_zero_cons (xs : Bytes) : Bytes.toU256 (0 :: xs) = Bytes.toU256 xs :=
+theorem Bytes.toU256_zero_cons (xs : Bytes) : Bytes.toU256 (0 :: xs) = Bytes.toU256 xs :=
   rfl
 
-lemma Bytes.toU256_pair (b0 b1 : UInt8) :
+theorem Bytes.toU256_pair (b0 b1 : UInt8) :
     Bytes.toU256 [b0, b1] = ⟨⟨0, 0⟩, ⟨0, (b0.toUInt64 <<< 8) ||| b1.toUInt64⟩⟩ := by
   simp only [Bytes.toU256, Bytes.toU256.go]
   simp
@@ -1234,34 +1657,34 @@ lemma Bytes.toU256_pair (b0 b1 : UInt8) :
   · apply UInt64.toNat.inj
     simp
     apply Nat.shiftRight_eq_zero
-    exact Nat.lt_of_lt_of_le (UInt8.toNat_lt b0) (by norm_num)
+    exact Nat.lt_of_lt_of_le (UInt8.toNat_lt b0) (by decide)
   · rfl
 
-private lemma Nat.lowBits_lowBits_of_le_codec {x m n : Nat} (h : n ≤ m) :
+private theorem Nat.lowBits_lowBits_of_le_codec {x m n : Nat} (h : n ≤ m) :
     (x ↾ m) ↾ n = x ↾ n := by
   unfold Nat.lowBits
   rw [Nat.mod_mod_of_dvd]
   exact Nat.pow_dvd_pow 2 h
 
-private lemma Nat.lowBits_or_codec (a b n : Nat) :
+private theorem Nat.lowBits_or_codec (a b n : Nat) :
     (a ||| b) ↾ n = (a ↾ n) ||| (b ↾ n) :=
   Nat.or_mod_two_pow
 
-private lemma Nat.lowBits_64_shiftRight_56_codec (x : Nat) :
+private theorem Nat.lowBits_64_shiftRight_56_codec (x : Nat) :
     (x ↾ 64) >>> 56 = (x >>> 56) ↾ 8 := by
   simpa using (Nat.lowBits_add_shiftRight (k := x) (m := 8) (n := 56))
 
-private lemma Nat.shiftLeft_shiftRight_of_le_codec (x k n : Nat) (h : k ≤ n) :
+private theorem Nat.shiftLeft_shiftRight_of_le_codec (x k n : Nat) (h : k ≤ n) :
     x <<< k >>> n = x >>> (n - k) := by
-  conv_lhs => rw [show n = k + (n - k) by omega]
+  conv => lhs; rw [show n = k + (n - k) by omega]
   rw [Nat.shiftRight_add, Nat.shiftLeft_shiftRight]
 
-private lemma UInt64.small_shiftRight_codec (x : UInt64) (hx : x.toNat < 2 ^ 8)
+private theorem UInt64.small_shiftRight_codec (x : UInt64) (hx : x.toNat < 2 ^ 8)
     (n : Nat) (h : 8 ≤ n) : x.toNat >>> n = 0 := by
   apply Nat.shiftRight_eq_zero
   exact Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega) h)
 
-private lemma Nat.lowBits_shiftLeft_eight_codec {x n w : Nat}
+private theorem Nat.lowBits_shiftLeft_eight_codec {x n w : Nat}
     (hx : x < 2 ^ 8) (h : 8 + n ≤ w) : (x <<< n) ↾ w = x <<< n := by
   unfold Nat.lowBits
   rw [Nat.mod_eq_of_lt]
@@ -1272,19 +1695,19 @@ private lemma Nat.lowBits_shiftLeft_eight_codec {x n w : Nat}
     _ = 2 ^ (8 + n) := (Nat.pow_add _ _ _).symm
     _ ≤ 2 ^ w := Nat.pow_le_pow_right (by omega) h
 
-private lemma Nat.lowBits_chunk_shiftLeft_codec {x n w : Nat} (h : 8 + n ≤ w) :
+private theorem Nat.lowBits_chunk_shiftLeft_codec {x n w : Nat} (h : 8 + n ≤ w) :
     ((x ↾ 8) <<< n) ↾ w = (x ↾ 8) <<< n :=
   Nat.lowBits_shiftLeft_eight_codec Nat.lowBits_lt h
 
-private lemma Nat.lowBits_zero_codec (n : Nat) : 0 ↾ n = 0 := Nat.zero_mod _
+private theorem Nat.lowBits_zero_codec (n : Nat) : 0 ↾ n = 0 := Nat.zero_mod _
 
-private lemma UInt64.toNat_shiftRight56_lowBits (y : UInt64) :
+private theorem UInt64.toNat_shiftRight56_lowBits (y : UInt64) :
     y.toNat >>> 56 = (y.toNat >>> 56) ↾ 8 := by
   rw [← Nat.lowBits_64_shiftRight_56_codec]
   unfold Nat.lowBits
   rw [Nat.mod_eq_of_lt (UInt64.toNat_lt y)]
 
-lemma UInt64.spill_eight (x y a b c d e f g h : UInt64)
+theorem UInt64.spill_eight (x y a b c d e f g h : UInt64)
     (ha : a.toNat < 2 ^ 8) (hb : b.toNat < 2 ^ 8)
     (hc : c.toNat < 2 ^ 8) (hd : d.toNat < 2 ^ 8)
     (he : e.toNat < 2 ^ 8) (hf : f.toNat < 2 ^ 8)
@@ -1302,14 +1725,14 @@ lemma UInt64.spill_eight (x y a b c d e f g h : UInt64)
   simp only [Nat.lowBits_or_codec]
   simp (disch := omega) only [Nat.lowBits_lowBits_of_le_codec]
   simp only [← Nat.shiftLeft_add]
-  norm_num
+  simp only [Nat.reduceAdd]
   simp only [Nat.lowBits_64_shiftRight_56_codec, Nat.shiftRight_or_distrib]
   simp (disch := omega) only [Nat.shiftLeft_shiftRight_of_le_codec, UInt64.small_shiftRight_codec,
     Nat.zero_shiftLeft, Nat.or_zero]
-  norm_num
+  simp only [Nat.reduceSub]
   rw [Nat.shiftLeft_lowBits_eq_zero_of_le (by omega), Nat.zero_or]
   rw [UInt64.toNat_shiftRight56_lowBits]
-  simp only [Nat.lowBits_zero_codec, Nat.or_zero]
+  simp only [Nat.lowBits_zero_codec, Nat.or_zero, Nat.shiftRight_zero]
   simp (disch := omega) only [Nat.lowBits_chunk_shiftLeft_codec]
   rw [Nat.or_assoc, Nat.or_assoc, Nat.or_assoc, Nat.or_assoc,
       Nat.or_assoc, Nat.or_assoc]
@@ -1318,13 +1741,13 @@ lemma UInt64.spill_eight (x y a b c d e f g h : UInt64)
   unfold Nat.lowBits
   rw [Nat.mod_eq_of_lt (UInt64.toNat_lt _)]
 
-private lemma UInt64.shiftRight56_lt (x : UInt64) : (x >>> 56).toNat < 2 ^ 8 := by
+private theorem UInt64.shiftRight56_lt (x : UInt64) : (x >>> 56).toNat < 2 ^ 8 := by
   rw [UInt64.toNat_shiftRight]
   change x.toNat >>> 56 < 2 ^ 8
   rw [UInt64.toNat_shiftRight56_lowBits]
   exact Nat.lowBits_lt
 
-lemma UInt64.shiftIn_eight (x : UInt64) (a b c d e f g h : UInt8) :
+theorem UInt64.shiftIn_eight (x : UInt64) (a b c d e f g h : UInt8) :
     ((((((((x <<< 8) ||| a.toUInt64) <<< 8 ||| b.toUInt64) <<< 8 ||| c.toUInt64)
        <<< 8 ||| d.toUInt64) <<< 8 ||| e.toUInt64) <<< 8 ||| f.toUInt64)
        <<< 8 ||| g.toUInt64) <<< 8 ||| h.toUInt64 =
@@ -1344,43 +1767,43 @@ lemma UInt64.shiftIn_eight (x : UInt64) (a b c d e f g h : UInt8) :
   simp only [Nat.lowBits_or_codec]
   simp (disch := omega) only [Nat.lowBits_lowBits_of_le_codec]
   simp only [← Nat.shiftLeft_add]
-  norm_num
+  simp only [Nat.reduceAdd]
   rw [Nat.shiftLeft_lowBits_eq_zero_of_le (by omega)]
   simp
 
-private lemma UInt8.toNat_toUInt16_shift8 (x : UInt8) :
+private theorem UInt8.toNat_toUInt16_shift8 (x : UInt8) :
     (x.toUInt16 <<< 8).toNat = x.toNat <<< 8 := by
   rw [UInt16.toNat_shiftLeft]
   change (x.toNat <<< 8) ↾ 16 = x.toNat <<< 8
   unfold UInt8.toNat
   exact Nat.lowBits_shiftLeft_eight_codec (UInt8.toNat_lt x) (by omega)
 
-private lemma UInt16.toNat_toUInt32_shift16 (x : UInt16) :
+private theorem UInt16.toNat_toUInt32_shift16 (x : UInt16) :
     (x.toUInt32 <<< 16).toNat = x.toNat <<< 16 := by
   rw [UInt32.toNat_shiftLeft]
   change (x.toNat <<< 16) ↾ 32 = x.toNat <<< 16
   unfold Nat.lowBits
   rw [Nat.mod_eq_of_lt, Nat.shiftLeft_eq]
   have hx := UInt16.toNat_lt (n := x)
-  norm_num at hx ⊢
+  simp only [Nat.reducePow] at hx ⊢
   omega
 
-private lemma UInt32.toNat_toUInt64_shift32 (x : UInt32) :
+private theorem UInt32.toNat_toUInt64_shift32 (x : UInt32) :
     (x.toUInt64 <<< 32).toNat = x.toNat <<< 32 := by
   rw [UInt64.toNat_shiftLeft]
   change (x.toNat <<< 32) ↾ 64 = x.toNat <<< 32
   unfold Nat.lowBits
   rw [Nat.mod_eq_of_lt, Nat.shiftLeft_eq]
   have hx := UInt32.toNat_lt (n := x)
-  norm_num at hx ⊢
+  simp only [Nat.reducePow] at hx ⊢
   omega
 
-private lemma UInt16.ofBytes_nat (a b : UInt8) :
+private theorem UInt16.ofBytes_nat (a b : UInt8) :
     (UInt16.ofBytes a b).toNat = (a.toNat <<< 8) ||| b.toNat := by
   simp only [UInt16.ofBytes, UInt16.toNat_or, UInt8.toNat_toUInt16_shift8]
   rfl
 
-lemma UInt32.ofBytes_eq_halves (a b c d : UInt8) :
+theorem UInt32.ofBytes_eq_halves (a b c d : UInt8) :
     UInt32.ofBytes a b c d =
       ((UInt16.ofBytes a b).toUInt32 <<< 16) ||| (UInt16.ofBytes c d).toUInt32 := by
   have widen8 (z : UInt8) : z.toUInt32.toNat = z.toNat := rfl
@@ -1398,10 +1821,10 @@ lemma UInt32.ofBytes_eq_halves (a b c d : UInt8) :
       Nat.lowBits_shiftLeft_eight_codec (UInt8.toNat_lt c) (by omega)]
   rw [Nat.shiftLeft_or_distrib]
   simp only [← Nat.shiftLeft_add]
-  norm_num
+  simp only [Nat.reduceAdd]
   simp only [Nat.or_assoc]
 
-private lemma UInt32.ofBytes_nat (a b c d : UInt8) :
+private theorem UInt32.ofBytes_nat (a b c d : UInt8) :
     (UInt32.ofBytes a b c d).toNat =
       (a.toNat <<< 24) ||| (b.toNat <<< 16) ||| (c.toNat <<< 8) ||| d.toNat := by
   rw [UInt32.ofBytes_eq_halves]
@@ -1410,10 +1833,10 @@ private lemma UInt32.ofBytes_nat (a b c d : UInt8) :
   simp only [widen16, UInt16.ofBytes_nat]
   rw [Nat.shiftLeft_or_distrib]
   simp only [← Nat.shiftLeft_add]
-  norm_num
+  simp only [Nat.reduceAdd]
   simp only [Nat.or_assoc]
 
-lemma UInt64.ofBytes_eq_halves (a b c d e f g h : UInt8) :
+theorem UInt64.ofBytes_eq_halves (a b c d e f g h : UInt8) :
     UInt64.ofBytes a b c d e f g h =
       ((UInt32.ofBytes a b c d).toUInt64 <<< 32) ||| (UInt32.ofBytes e f g h).toUInt64 := by
   have widen8 (z : UInt8) : z.toUInt64.toNat = z.toNat := rfl
@@ -1438,10 +1861,10 @@ lemma UInt64.ofBytes_eq_halves (a b c d e f g h : UInt8) :
       Nat.lowBits_shiftLeft_eight_codec (UInt8.toNat_lt f) (by omega),
       Nat.lowBits_shiftLeft_eight_codec (UInt8.toNat_lt g) (by omega)]
   simp only [Nat.shiftLeft_or_distrib, ← Nat.shiftLeft_add]
-  norm_num
+  simp only [Nat.reduceAdd]
   simp only [Nat.or_assoc]
 
-lemma UInt64.ofBytes_eq_toUInt64 (a b c d e f g h : UInt8) :
+theorem UInt64.ofBytes_eq_toUInt64 (a b c d e f g h : UInt8) :
     UInt64.ofBytes a b c d e f g h = Bytes.toUInt64 [a, b, c, d, e, f, g, h] := by
   rw [UInt64.ofBytes_eq_halves]
   change
@@ -1451,7 +1874,7 @@ lemma UInt64.ofBytes_eq_toUInt64 (a b c d e f g h : UInt8) :
   rw [UInt32.ofBytes_eq_halves, UInt32.ofBytes_eq_halves]
   rfl
 
-lemma Bytes.toU256_go_eight (l3 l2 l1 l0 : UInt64) (a b c d e f g h : UInt8) :
+theorem Bytes.toU256_go_eight (l3 l2 l1 l0 : UInt64) (a b c d e f g h : UInt8) :
     Bytes.toU256.go l3 l2 l1 l0 [a, b, c, d, e, f, g, h] =
       ⟨⟨l2, l1⟩, ⟨l0, UInt64.ofBytes a b c d e f g h⟩⟩ := by
   simp only [Bytes.toU256.go]
@@ -1464,7 +1887,7 @@ lemma Bytes.toU256_go_eight (l3 l2 l1 l0 : UInt64) (a b c d e f g h : UInt8) :
     all_goals first | apply UInt64.shiftRight56_lt | exact UInt8.toNat_lt _
   · exact UInt64.shiftIn_eight l0 a b c d e f g h
 
-lemma Bytes.toU256_go_eight_cons (l3 l2 l1 l0 : UInt64) (a b c d e f g h : UInt8)
+theorem Bytes.toU256_go_eight_cons (l3 l2 l1 l0 : UInt64) (a b c d e f g h : UInt8)
     (tail : Bytes) :
     Bytes.toU256.go l3 l2 l1 l0 (a :: b :: c :: d :: e :: f :: g :: h :: tail) =
       Bytes.toU256.go l2 l1 l0 (UInt64.ofBytes a b c d e f g h) tail := by
@@ -1475,14 +1898,14 @@ lemma Bytes.toU256_go_eight_cons (l3 l2 l1 l0 : UInt64) (a b c d e f g h : UInt8
   rcases Prod.mk.inj hlo with ⟨h1, h0⟩
   rw [h3, h2, h1, h0]
 
-lemma Bytes.toU256_go_append_toBytes (l3 l2 l1 l0 y : UInt64) (tail : Bytes) :
+theorem Bytes.toU256_go_append_toBytes (l3 l2 l1 l0 y : UInt64) (tail : Bytes) :
     Bytes.toU256.go l3 l2 l1 l0 (y.toBytes ++ tail) =
       Bytes.toU256.go l2 l1 l0 y tail := by
   simp only [UInt64.toBytes, UInt32.toBytes, UInt16.toBytes, List.cons_append, List.nil_append]
   rw [Bytes.toU256_go_eight_cons, UInt64.ofBytes_eq_toUInt64]
   exact congrArg (fun z => Bytes.toU256.go l2 l1 l0 z tail) (UInt64.toUInt64_toBytes y)
 
-lemma U256.toU256_toBytes (x : U256) : x.toBytes.toU256 = x := by
+theorem U256.toU256_toBytes (x : U256) : x.toBytes.toU256 = x := by
   show Bytes.toU256.go 0 0 0 0 (U256.toBytes x) = ((x.1.1, x.1.2), (x.2.1, x.2.2))
   simp only [U256.toBytes, U128.toBytes, List.append_assoc]
   rw [Bytes.toU256_go_append_toBytes, Bytes.toU256_go_append_toBytes,
@@ -1528,7 +1951,7 @@ def ByteArray.sliceD (xs : ByteArray) : Nat → Nat → UInt8 → Bytes
     then xs[m] :: ByteArray.sliceD xs (m + 1) n d
     else List.replicate (n + 1) d
 
-lemma ByteArray.length_sliceD (xs : ByteArray) (m n : Nat) (d : UInt8) :
+theorem ByteArray.length_sliceD (xs : ByteArray) (m n : Nat) (d : UInt8) :
     (ByteArray.sliceD xs m n d).length = n := by
   induction n generalizing m with
   | zero => rfl

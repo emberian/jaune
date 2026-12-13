@@ -2104,13 +2104,14 @@ theorem ForkRules.defect?_eq_none_iff {r : ForkRules} :
   all_goals simp_all [BlockAccessListRules.Valid, ForkRules.postBlockAccessListDefect?_eq_none_iff]
   -- Two `bal`-clean leaves remain as `tail ↔ early ∧ tail`: the tail is the
   -- helper's conjunction on both sides, and the early numbers are hypotheses.
-  all_goals (
-    constructor
-    · intro h
-      simp_all
-      omega
-    · intro h
-      simp_all)
+  all_goals first
+    | (intros; omega)
+    | (constructor
+       · intro h
+         simp_all
+         omega
+       · intro h
+         simp_all)
 
 /-- A rule set together with the proof that its parameters are usable.
 
@@ -2648,7 +2649,7 @@ private theorem validateSteps_pairwise {activations : List ForkActivation}
       have hh : a.fork.index < b.fork.index ∧ validateSteps (b :: rest) = .ok () := by
         cases ha : a.criterion <;> cases hb : b.criterion <;>
           simp only [ha, hb, bind, Except.bind, reduceCtorEq] at h <;>
-          split_ifs at h <;> exact ⟨by omega, h⟩
+          (repeat' split at h) <;> first | contradiction | exact ⟨by omega, h⟩
       have hp := ih hh.2
       refine List.pairwise_cons.mpr ⟨?_, hp⟩
       intro c hc

@@ -44,8 +44,9 @@ theorem State.Protected.setBalance {w : State} {a : Address} (hp : w.Protected a
 theorem State.setBalance_storage_of_protected {w : State} {a b : Address} {v : U256}
     (hp : w.Protected a) : ((w.setBalance b v).get a).storage = (w.get a).storage := by
   rw [State.setBalance_get_storage]
-  split_ifs with h
-  · obtain ⟨rfl, h⟩ := h
+  split
+  · rename_i h
+    obtain ⟨rfl, h⟩ := h
     exact (hp.elim (fun hn => hn h.2.1) (fun hc => hc h.1)).elim
   · rfl
 

@@ -310,13 +310,14 @@ theorem processWithdrawals_cases {s s' : GloasState P}
       JauneConsensus.Gloas.updateBuilderPendingWithdrawals,
       JauneConsensus.Gloas.updatePayloadExpectedWithdrawals]
     rw [q2.2.1, q1.1]
-    simp [ProgressiveListOnSpine.ofArray, Array.toList_extract]
+    simp only [ProgressiveListOnSpine.ofArray, Array.toList_extract, List.extract]
+    exact List.take_of_length_le (by simp)
 
 /-! ## `PendLe` through the withdrawals -/
 
 theorem pendingWithdrawalBalance_take_drop (l : List JauneConsensus.Gloas.BuilderPendingWithdrawal) (n i : Nat) :
     pendingWithdrawalBalance l i = pendingWithdrawalBalance (l.take n) i + pendingWithdrawalBalance (l.drop n) i := by
-  conv_lhs => rw [← List.take_append_drop n l]
+  conv => lhs; rw [← List.take_append_drop n l]
   exact pendingWithdrawalBalance_append _ _ _
 
 /-- **`process_withdrawals` keeps `PendLe`**, given G3-03 and G3-04 and the two G3-12 bounds at
@@ -334,8 +335,10 @@ theorem processWithdrawals_pendingBalanceLe (hspe : 2 ≤ P.SLOTS_PER_EPOCH) {s 
   have hi : i < s.builders.toArray.size := by
     rw [← hsz]; exact (Array.getElem?_eq_some_iff.mp hb).1
   obtain ⟨b, hb0⟩ : ∃ b, s.builders.toArray[i]? = some b := ⟨_, Array.getElem?_eq_getElem hi⟩
-  set L := s.builder_pending_withdrawals.toArray.toList with hLdef
-  set n := ex.processed_builder_withdrawals_count.toNat with hn
+  let L := s.builder_pending_withdrawals.toArray.toList
+  have hLdef : L = s.builder_pending_withdrawals.toArray.toList := rfl
+  let n := ex.processed_builder_withdrawals_count.toNat
+  have hn : n = ex.processed_builder_withdrawals_count.toNat := rfl
   have hpend' : pendingBalance s' i = pendingWithdrawalBalance (L.drop n) i +
       pendingPaymentBalance s.builder_pending_payments.toArray.toList i := by
     unfold pendingBalance; rw [hw', hp']

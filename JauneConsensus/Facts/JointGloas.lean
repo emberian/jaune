@@ -395,7 +395,8 @@ theorem settleParent_ok_iff {parent : ParentPayload P} {exec exec' : BlockChain}
   constructor
   · intro hs
     cases full <;> cases parent <;> simp only [settleParent, Bool.false_eq_true, ite_true,
-      ite_false] at hs <;> (try split at hs) <;> cases hs <;> simp_all
+      ite_false] at hs <;> (repeat' split at hs) <;> cases hs <;> simp_all <;>
+      exact ⟨_, _, _, ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
   · rintro (⟨rfl, env, req, post, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl, rfl⟩) <;> simp [settleParent]
 

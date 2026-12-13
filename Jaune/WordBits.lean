@@ -186,44 +186,49 @@ theorem U128.toNat_shiftRight (x : U128) (s : Nat) : (x >>> s).toNat = x.toNat >
   rcases x with ⟨a, b⟩
   change (U128.shiftRight (a, b) s).toNat = ((a.toNat <<< 64) ||| b.toNat) >>> s
   rw [U128.toNat_shiftRight_pair]
-  split_ifs with h0 h64 h128
-  · subst h0; rfl
-  · rw [UInt64.toNat_or, UInt64.toNat_shiftRight, UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight,
-      toNat_toUInt64_of_lt h64, toNat_toUInt64_of_lt (by omega : 64 - s < 64),
-      Nat.mod_eq_of_lt h64, Nat.mod_eq_of_lt (by omega : 64 - s < 64)]
-    apply Nat.eq_of_testBit_eq
-    intro i
-    have hlo : ((a.toNat <<< (64 - s)) % 2 ^ 64 ||| b.toNat >>> s) < 2 ^ 64 :=
-      Nat.or_lt_two_pow (Nat.mod_lt _ (by positivity))
-        (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (UInt64.toNat_lt _))
-    rw [testBit_join hlo, Nat.testBit_shiftRight, Nat.testBit_shiftRight,
-      testBit_join (UInt64.toNat_lt _)]
-    by_cases hi : i < 64
-    · rw [ite_eq_left hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
-        Nat.testBit_shiftRight]
-      by_cases hio : s + i < 64
-      · rw [ite_eq_left hio]
-        have : ¬ (64 - s ≤ i) := by omega
-        simp only [hi, decide_true, ge_iff_le, this, decide_false, Bool.false_and, Bool.and_false,
-          Bool.false_or]
-      · rw [ite_eq_right hio]
-        have hbf : b.toNat.testBit (s + i) = false :=
-          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
-            (Nat.pow_le_pow_right (by omega) (by omega)))
-        have : 64 - s ≤ i := by omega
-        rw [show i - (64 - s) = s + i - 64 by omega]
-        simp only [hi, decide_true, ge_iff_le, this, Bool.true_and, hbf, Bool.or_false]
-    · rw [ite_eq_right hi, ite_eq_right (by omega), show s + i - 64 = s + (i - 64) by omega]
-  · rw [UInt64.toNat_shiftRight, toNat_toUInt64_of_lt (by omega : s - 64 < 64),
-      Nat.mod_eq_of_lt (by omega : s - 64 < 64)]
-    apply Nat.eq_of_testBit_eq
-    intro i
-    rw [Nat.testBit_shiftRight, testBit_join (UInt64.toNat_lt _), ite_eq_right (by omega),
-      show (0 : UInt64).toNat = 0 from rfl, Nat.zero_shiftLeft, Nat.zero_or, Nat.testBit_shiftRight,
-      show s + i - 64 = s - 64 + i by omega]
-  · have hlt : ((a.toNat <<< 64) ||| b.toNat) < 2 ^ s :=
-      Nat.lt_of_lt_of_le (U128.toNat_lt (x := (a, b))) (Nat.pow_le_pow_right (by omega) (by omega))
-    rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]
+  split
+  · rename_i h0; subst h0; rfl
+  · rename_i h0; split
+    · rename_i h64
+      rw [UInt64.toNat_or, UInt64.toNat_shiftRight, UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight,
+        toNat_toUInt64_of_lt h64, toNat_toUInt64_of_lt (by omega : 64 - s < 64),
+        Nat.mod_eq_of_lt h64, Nat.mod_eq_of_lt (by omega : 64 - s < 64)]
+      apply Nat.eq_of_testBit_eq
+      intro i
+      have hlo : ((a.toNat <<< (64 - s)) % 2 ^ 64 ||| b.toNat >>> s) < 2 ^ 64 :=
+        Nat.or_lt_two_pow (Nat.mod_lt _ (Nat.pow_pos (by omega)))
+          (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (UInt64.toNat_lt _))
+      rw [testBit_join hlo, Nat.testBit_shiftRight, Nat.testBit_shiftRight,
+        testBit_join (UInt64.toNat_lt _)]
+      by_cases hi : i < 64
+      · rw [ite_eq_left hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
+          Nat.testBit_shiftRight]
+        by_cases hio : s + i < 64
+        · rw [ite_eq_left hio]
+          have : ¬ (64 - s ≤ i) := by omega
+          simp only [hi, decide_true, ge_iff_le, this, decide_false, Bool.false_and, Bool.and_false,
+            Bool.false_or]
+        · rw [ite_eq_right hio]
+          have hbf : b.toNat.testBit (s + i) = false :=
+            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
+              (Nat.pow_le_pow_right (by omega) (by omega)))
+          have : 64 - s ≤ i := by omega
+          rw [show i - (64 - s) = s + i - 64 by omega]
+          simp only [hi, decide_true, ge_iff_le, this, Bool.true_and, hbf, Bool.or_false]
+      · rw [ite_eq_right hi, ite_eq_right (by omega), show s + i - 64 = s + (i - 64) by omega]
+    · rename_i h64; split
+      · rename_i h128
+        rw [UInt64.toNat_shiftRight, toNat_toUInt64_of_lt (by omega : s - 64 < 64),
+          Nat.mod_eq_of_lt (by omega : s - 64 < 64)]
+        apply Nat.eq_of_testBit_eq
+        intro i
+        rw [Nat.testBit_shiftRight, testBit_join (UInt64.toNat_lt _), ite_eq_right (by omega),
+          show (0 : UInt64).toNat = 0 from rfl, Nat.zero_shiftLeft, Nat.zero_or, Nat.testBit_shiftRight,
+          show s + i - 64 = s - 64 + i by omega]
+      · rename_i h128
+        have hlt : ((a.toNat <<< 64) ||| b.toNat) < 2 ^ s :=
+          Nat.lt_of_lt_of_le (U128.toNat_lt (x := (a, b))) (Nat.pow_le_pow_right (by omega) (by omega))
+        rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]
 
 theorem U128.toNat_shiftLeft (x : U128) (s : Nat) :
     (x <<< s).toNat = (x.toNat <<< s) % 2 ^ 128 := by
@@ -234,115 +239,126 @@ theorem U128.toNat_shiftLeft (x : U128) (s : Nat) :
   apply Nat.eq_of_testBit_eq
   intro i
   rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-  split_ifs with h0 h64 h128
-  · subst h0
+  split
+  · rename_i h0
+    subst h0
     rw [Nat.sub_zero]
     by_cases hi : i < 128
     · simp only [hi, decide_true, ge_iff_le, Nat.zero_le, Bool.true_and]
     · simp only [hi, decide_false, Bool.false_and]
       exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega) (by omega)))
-  · rw [UInt64.toNat_or, UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight, UInt64.toNat_shiftLeft,
-      toNat_toUInt64_of_lt h64, toNat_toUInt64_of_lt (by omega : 64 - s < 64),
-      Nat.mod_eq_of_lt h64, Nat.mod_eq_of_lt (by omega : 64 - s < 64),
-      testBit_join (Nat.mod_lt _ (by positivity)), Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-    by_cases hi : i < 64
-    · rw [ite_eq_left hi]
-      by_cases hio : s ≤ i
-      · rw [testBit_join (UInt64.toNat_lt _), ite_eq_left (by omega)]
-        simp only [hi, decide_true, ge_iff_le, hio, Bool.true_and, show i < 128 by omega]
-      · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
-    · rw [ite_eq_right hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
-        Nat.testBit_shiftRight, testBit_join (UInt64.toNat_lt _)]
-      by_cases hi2 : i < 128
-      · have hio : s ≤ i := by omega
-        by_cases h3 : i - s < 64
-        · rw [ite_eq_left h3]
-          by_cases h4 : s ≤ i - 64
-          · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 64 < 64 by omega, h4]
+  · rename_i h0; split
+    · rename_i h64
+      rw [UInt64.toNat_or, UInt64.toNat_shiftLeft, UInt64.toNat_shiftRight, UInt64.toNat_shiftLeft,
+        toNat_toUInt64_of_lt h64, toNat_toUInt64_of_lt (by omega : 64 - s < 64),
+        Nat.mod_eq_of_lt h64, Nat.mod_eq_of_lt (by omega : 64 - s < 64),
+        testBit_join (Nat.mod_lt _ (Nat.pow_pos (by omega))), Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
+      by_cases hi : i < 64
+      · rw [ite_eq_left hi]
+        by_cases hio : s ≤ i
+        · rw [testBit_join (UInt64.toNat_lt _), ite_eq_left (by omega)]
+          simp only [hi, decide_true, ge_iff_le, hio, Bool.true_and, show i < 128 by omega]
+        · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
+      · rw [ite_eq_right hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
+          Nat.testBit_shiftRight, testBit_join (UInt64.toNat_lt _)]
+        by_cases hi2 : i < 128
+        · have hio : s ≤ i := by omega
+          by_cases h3 : i - s < 64
+          · rw [ite_eq_left h3]
+            by_cases h4 : s ≤ i - 64
+            · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 64 < 64 by omega, h4]
+              have hbz : b.toNat.testBit (64 - s + (i - 64)) = false :=
+                Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
+                  (Nat.pow_le_pow_right (by omega) (by omega)))
+              rw [hbz, Bool.or_false]
+              omega
+            · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 64 < 64 by omega, h4,
+                decide_false, Bool.false_and, Bool.false_or, show 64 - s + (i - 64) = i - s by omega]
+          · rw [ite_eq_right h3]
+            simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 64 < 64 by omega,
+              show s ≤ i - 64 by omega, show i - 64 - s = i - s - 64 by omega]
             have hbz : b.toNat.testBit (64 - s + (i - 64)) = false :=
               Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
                 (Nat.pow_le_pow_right (by omega) (by omega)))
             rw [hbz, Bool.or_false]
-            omega
-          · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 64 < 64 by omega, h4,
-              decide_false, Bool.false_and, Bool.false_or, show 64 - s + (i - 64) = i - s by omega]
-        · rw [ite_eq_right h3]
-          simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 64 < 64 by omega,
-            show s ≤ i - 64 by omega, show i - 64 - s = i - s - 64 by omega]
-          have hbz : b.toNat.testBit (64 - s + (i - 64)) = false :=
-            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
-              (Nat.pow_le_pow_right (by omega) (by omega)))
-          rw [hbz, Bool.or_false]
-      · simp only [hi2, decide_false, Bool.false_and, show ¬ (i - 64 < 64) by omega, Bool.false_or]
-        exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
-          (Nat.pow_le_pow_right (by omega) (by omega)))
-  · rw [UInt64.toNat_shiftLeft, toNat_toUInt64_of_lt (by omega : s - 64 < 64),
-      Nat.mod_eq_of_lt (by omega : s - 64 < 64), show (0 : UInt64).toNat = 0 from rfl,
-      Nat.or_zero, Nat.testBit_shiftLeft, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-    by_cases hi : i < 128
-    · by_cases hio : s ≤ i
-      · rw [testBit_join (UInt64.toNat_lt _), ite_eq_left (by omega)]
-        simp only [hi, decide_true, ge_iff_le, show 64 ≤ i by omega, hio, Bool.true_and,
-          show i - 64 < 64 by omega, show s - 64 ≤ i - 64 by omega,
-          show i - 64 - (s - 64) = i - s by omega]
-      · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
-        by_cases h64' : 64 ≤ i
-        · simp only [h64', decide_true, Bool.true_and, show i - 64 < 64 by omega,
-            show ¬ (s - 64 ≤ i - 64) by omega, decide_false, Bool.false_and]
-        · simp only [h64', decide_false, Bool.false_and]
-    · simp only [hi, decide_false, Bool.false_and]
-      by_cases h64' : 64 ≤ i
-      · simp only [h64', decide_true, Bool.true_and, show ¬ (i - 64 < 64) by omega, decide_false,
-          Bool.false_and]
-      · simp only [h64', decide_false, Bool.false_and]
-  · rw [Nat.zero_testBit]
-    by_cases hi : i < 128
-    · simp only [hi, decide_true, Bool.true_and]
-      by_cases hio : s ≤ i
-      · omega
-      · simp only [ge_iff_le, hio, decide_false, Bool.false_and]
-    · simp only [hi, decide_false, Bool.false_and]
+        · simp only [hi2, decide_false, Bool.false_and, show ¬ (i - 64 < 64) by omega, Bool.false_or]
+          exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (UInt64.toNat_lt _)
+            (Nat.pow_le_pow_right (by omega) (by omega)))
+    · rename_i h64; split
+      · rename_i h128
+        rw [UInt64.toNat_shiftLeft, toNat_toUInt64_of_lt (by omega : s - 64 < 64),
+          Nat.mod_eq_of_lt (by omega : s - 64 < 64), show (0 : UInt64).toNat = 0 from rfl,
+          Nat.or_zero, Nat.testBit_shiftLeft, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
+        by_cases hi : i < 128
+        · by_cases hio : s ≤ i
+          · rw [testBit_join (UInt64.toNat_lt _), ite_eq_left (by omega)]
+            simp only [hi, decide_true, ge_iff_le, show 64 ≤ i by omega, hio, Bool.true_and,
+              show i - 64 < 64 by omega, show s - 64 ≤ i - 64 by omega,
+              show i - 64 - (s - 64) = i - s by omega]
+          · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
+            by_cases h64' : 64 ≤ i
+            · simp only [h64', decide_true, Bool.true_and, show i - 64 < 64 by omega,
+                show ¬ (s - 64 ≤ i - 64) by omega, decide_false, Bool.false_and]
+            · simp only [h64', decide_false, Bool.false_and]
+        · simp only [hi, decide_false, Bool.false_and]
+          by_cases h64' : 64 ≤ i
+          · simp only [h64', decide_true, Bool.true_and, show ¬ (i - 64 < 64) by omega, decide_false,
+              Bool.false_and]
+          · simp only [h64', decide_false, Bool.false_and]
+      · rename_i h128
+        rw [Nat.zero_testBit]
+        by_cases hi : i < 128
+        · simp only [hi, decide_true, Bool.true_and]
+          by_cases hio : s ≤ i
+          · omega
+          · simp only [ge_iff_le, hio, decide_false, Bool.false_and]
+        · simp only [hi, decide_false, Bool.false_and]
 
 /-- `SHR` by `s` is division of the value by `2 ^ s`. -/
 theorem U256.toNat_shiftRight (x : U256) (s : Nat) : (x >>> s).toNat = x.toNat >>> s := by
   rcases x with ⟨a, b⟩
   change (U256.shiftRight (a, b) s).toNat = ((a.toNat <<< 128) ||| b.toNat) >>> s
   rw [U256.toNat_shiftRight_pair]
-  split_ifs with h0 h128 h256
-  · subst h0; rfl
-  · rw [U128.toNat_or, U128.toNat_shiftRight, U128.toNat_shiftLeft, U128.toNat_shiftRight]
-    apply Nat.eq_of_testBit_eq
-    intro i
-    have hlo : ((a.toNat <<< (128 - s)) % 2 ^ 128 ||| b.toNat >>> s) < 2 ^ 128 :=
-      Nat.or_lt_two_pow (Nat.mod_lt _ (by positivity))
-        (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) U128.toNat_lt)
-    rw [testBit_join hlo, Nat.testBit_shiftRight, Nat.testBit_shiftRight,
-      testBit_join U128.toNat_lt]
-    by_cases hi : i < 128
-    · rw [ite_eq_left hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
-        Nat.testBit_shiftRight]
-      by_cases hio : s + i < 128
-      · rw [ite_eq_left hio]
-        have : ¬ (128 - s ≤ i) := by omega
-        simp only [hi, decide_true, ge_iff_le, this, decide_false, Bool.false_and, Bool.and_false,
-          Bool.false_or]
-      · rw [ite_eq_right hio]
-        have hbf : b.toNat.testBit (s + i) = false :=
-          Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le U128.toNat_lt
-            (Nat.pow_le_pow_right (by omega) (by omega)))
-        have : 128 - s ≤ i := by omega
-        rw [show i - (128 - s) = s + i - 128 by omega]
-        simp only [hi, decide_true, ge_iff_le, this, Bool.true_and, hbf, Bool.or_false]
-    · rw [ite_eq_right hi, ite_eq_right (by omega), show s + i - 128 = s + (i - 128) by omega]
-  · rw [U128.toNat_shiftRight]
-    apply Nat.eq_of_testBit_eq
-    intro i
-    rw [Nat.testBit_shiftRight, testBit_join U128.toNat_lt, ite_eq_right (by omega),
-      show (0 : U128).toNat = 0 from rfl, Nat.zero_shiftLeft, Nat.zero_or, Nat.testBit_shiftRight,
-      show s + i - 128 = s - 128 + i by omega]
-  · have hlt : ((a.toNat <<< 128) ||| b.toNat) < 2 ^ s :=
-      Nat.lt_of_lt_of_le (U256.toNat_lt (a, b)) (Nat.pow_le_pow_right (by omega) (by omega))
-    rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]
+  split
+  · rename_i h0; subst h0; rfl
+  · rename_i h0; split
+    · rename_i h128
+      rw [U128.toNat_or, U128.toNat_shiftRight, U128.toNat_shiftLeft, U128.toNat_shiftRight]
+      apply Nat.eq_of_testBit_eq
+      intro i
+      have hlo : ((a.toNat <<< (128 - s)) % 2 ^ 128 ||| b.toNat >>> s) < 2 ^ 128 :=
+        Nat.or_lt_two_pow (Nat.mod_lt _ (Nat.pow_pos (by omega)))
+          (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) U128.toNat_lt)
+      rw [testBit_join hlo, Nat.testBit_shiftRight, Nat.testBit_shiftRight,
+        testBit_join U128.toNat_lt]
+      by_cases hi : i < 128
+      · rw [ite_eq_left hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
+          Nat.testBit_shiftRight]
+        by_cases hio : s + i < 128
+        · rw [ite_eq_left hio]
+          have : ¬ (128 - s ≤ i) := by omega
+          simp only [hi, decide_true, ge_iff_le, this, decide_false, Bool.false_and, Bool.and_false,
+            Bool.false_or]
+        · rw [ite_eq_right hio]
+          have hbf : b.toNat.testBit (s + i) = false :=
+            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le U128.toNat_lt
+              (Nat.pow_le_pow_right (by omega) (by omega)))
+          have : 128 - s ≤ i := by omega
+          rw [show i - (128 - s) = s + i - 128 by omega]
+          simp only [hi, decide_true, ge_iff_le, this, Bool.true_and, hbf, Bool.or_false]
+      · rw [ite_eq_right hi, ite_eq_right (by omega), show s + i - 128 = s + (i - 128) by omega]
+    · rename_i h128; split
+      · rename_i h256
+        rw [U128.toNat_shiftRight]
+        apply Nat.eq_of_testBit_eq
+        intro i
+        rw [Nat.testBit_shiftRight, testBit_join U128.toNat_lt, ite_eq_right (by omega),
+          show (0 : U128).toNat = 0 from rfl, Nat.zero_shiftLeft, Nat.zero_or, Nat.testBit_shiftRight,
+          show s + i - 128 = s - 128 + i by omega]
+      · rename_i h256
+        have hlt : ((a.toNat <<< 128) ||| b.toNat) < 2 ^ s :=
+          Nat.lt_of_lt_of_le (U256.toNat_lt (a, b)) (Nat.pow_le_pow_right (by omega) (by omega))
+        rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]
 
 /-- `SHL` by `s` is multiplication of the value by `2 ^ s`, modulo `2 ^ 256`. -/
 theorem U256.toNat_shiftLeft (x : U256) (s : Nat) :
@@ -354,71 +370,77 @@ theorem U256.toNat_shiftLeft (x : U256) (s : Nat) :
   apply Nat.eq_of_testBit_eq
   intro i
   rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-  split_ifs with h0 h128 h256
-  · subst h0
+  split
+  · rename_i h0
+    subst h0
     rw [Nat.sub_zero]
     by_cases hi : i < 256
     · simp only [hi, decide_true, ge_iff_le, Nat.zero_le, Bool.true_and]
     · simp only [hi, decide_false, Bool.false_and]
       exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega) (by omega)))
-  · rw [U128.toNat_or, U128.toNat_shiftLeft, U128.toNat_shiftRight, U128.toNat_shiftLeft,
-      testBit_join (Nat.mod_lt _ (by positivity)), Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-    by_cases hi : i < 128
-    · rw [ite_eq_left hi]
-      by_cases hio : s ≤ i
-      · rw [testBit_join (U128.toNat_lt), ite_eq_left (by omega)]
-        simp only [hi, decide_true, ge_iff_le, hio, Bool.true_and, show i < 256 by omega]
-      · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
-    · rw [ite_eq_right hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
-        Nat.testBit_shiftRight, testBit_join (U128.toNat_lt)]
-      by_cases hi2 : i < 256
-      · have hio : s ≤ i := by omega
-        by_cases h3 : i - s < 128
-        · rw [ite_eq_left h3]
-          by_cases h4 : s ≤ i - 128
-          · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 128 < 128 by omega, h4]
+  · rename_i h0; split
+    · rename_i h128
+      rw [U128.toNat_or, U128.toNat_shiftLeft, U128.toNat_shiftRight, U128.toNat_shiftLeft,
+        testBit_join (Nat.mod_lt _ (Nat.pow_pos (by omega))), Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
+      by_cases hi : i < 128
+      · rw [ite_eq_left hi]
+        by_cases hio : s ≤ i
+        · rw [testBit_join (U128.toNat_lt), ite_eq_left (by omega)]
+          simp only [hi, decide_true, ge_iff_le, hio, Bool.true_and, show i < 256 by omega]
+        · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
+      · rw [ite_eq_right hi, Nat.testBit_or, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft,
+          Nat.testBit_shiftRight, testBit_join (U128.toNat_lt)]
+        by_cases hi2 : i < 256
+        · have hio : s ≤ i := by omega
+          by_cases h3 : i - s < 128
+          · rw [ite_eq_left h3]
+            by_cases h4 : s ≤ i - 128
+            · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 128 < 128 by omega, h4]
+              have hbz : b.toNat.testBit (128 - s + (i - 128)) = false :=
+                Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (U128.toNat_lt)
+                  (Nat.pow_le_pow_right (by omega) (by omega)))
+              rw [hbz, Bool.or_false]
+              omega
+            · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 128 < 128 by omega, h4,
+                decide_false, Bool.false_and, Bool.false_or, show 128 - s + (i - 128) = i - s by omega]
+          · rw [ite_eq_right h3]
+            simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 128 < 128 by omega,
+              show s ≤ i - 128 by omega, show i - 128 - s = i - s - 128 by omega]
             have hbz : b.toNat.testBit (128 - s + (i - 128)) = false :=
               Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (U128.toNat_lt)
                 (Nat.pow_le_pow_right (by omega) (by omega)))
             rw [hbz, Bool.or_false]
-            omega
-          · simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 128 < 128 by omega, h4,
-              decide_false, Bool.false_and, Bool.false_or, show 128 - s + (i - 128) = i - s by omega]
-        · rw [ite_eq_right h3]
-          simp only [hi2, decide_true, ge_iff_le, hio, Bool.true_and, show i - 128 < 128 by omega,
-            show s ≤ i - 128 by omega, show i - 128 - s = i - s - 128 by omega]
-          have hbz : b.toNat.testBit (128 - s + (i - 128)) = false :=
-            Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (U128.toNat_lt)
-              (Nat.pow_le_pow_right (by omega) (by omega)))
-          rw [hbz, Bool.or_false]
-      · simp only [hi2, decide_false, Bool.false_and, show ¬ (i - 128 < 128) by omega, Bool.false_or]
-        exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (U128.toNat_lt)
-          (Nat.pow_le_pow_right (by omega) (by omega)))
-  · rw [U128.toNat_shiftLeft, show (0 : U128).toNat = 0 from rfl,
-      Nat.or_zero, Nat.testBit_shiftLeft, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
-    by_cases hi : i < 256
-    · by_cases hio : s ≤ i
-      · rw [testBit_join (U128.toNat_lt), ite_eq_left (by omega)]
-        simp only [hi, decide_true, ge_iff_le, show 128 ≤ i by omega, hio, Bool.true_and,
-          show i - 128 < 128 by omega, show s - 128 ≤ i - 128 by omega,
-          show i - 128 - (s - 128) = i - s by omega]
-      · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
-        by_cases h128' : 128 ≤ i
-        · simp only [h128', decide_true, Bool.true_and, show i - 128 < 128 by omega,
-            show ¬ (s - 128 ≤ i - 128) by omega, decide_false, Bool.false_and]
-        · simp only [h128', decide_false, Bool.false_and]
-    · simp only [hi, decide_false, Bool.false_and]
-      by_cases h128' : 128 ≤ i
-      · simp only [h128', decide_true, Bool.true_and, show ¬ (i - 128 < 128) by omega, decide_false,
-          Bool.false_and]
-      · simp only [h128', decide_false, Bool.false_and]
-  · rw [Nat.zero_testBit]
-    by_cases hi : i < 256
-    · simp only [hi, decide_true, Bool.true_and]
-      by_cases hio : s ≤ i
-      · omega
-      · simp only [ge_iff_le, hio, decide_false, Bool.false_and]
-    · simp only [hi, decide_false, Bool.false_and]
+        · simp only [hi2, decide_false, Bool.false_and, show ¬ (i - 128 < 128) by omega, Bool.false_or]
+          exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (U128.toNat_lt)
+            (Nat.pow_le_pow_right (by omega) (by omega)))
+    · rename_i h128; split
+      · rename_i h256
+        rw [U128.toNat_shiftLeft, show (0 : U128).toNat = 0 from rfl,
+          Nat.or_zero, Nat.testBit_shiftLeft, Nat.testBit_mod_two_pow, Nat.testBit_shiftLeft]
+        by_cases hi : i < 256
+        · by_cases hio : s ≤ i
+          · rw [testBit_join (U128.toNat_lt), ite_eq_left (by omega)]
+            simp only [hi, decide_true, ge_iff_le, show 128 ≤ i by omega, hio, Bool.true_and,
+              show i - 128 < 128 by omega, show s - 128 ≤ i - 128 by omega,
+              show i - 128 - (s - 128) = i - s by omega]
+          · simp only [hi, decide_true, ge_iff_le, hio, decide_false, Bool.and_false, Bool.false_and]
+            by_cases h128' : 128 ≤ i
+            · simp only [h128', decide_true, Bool.true_and, show i - 128 < 128 by omega,
+                show ¬ (s - 128 ≤ i - 128) by omega, decide_false, Bool.false_and]
+            · simp only [h128', decide_false, Bool.false_and]
+        · simp only [hi, decide_false, Bool.false_and]
+          by_cases h128' : 128 ≤ i
+          · simp only [h128', decide_true, Bool.true_and, show ¬ (i - 128 < 128) by omega, decide_false,
+              Bool.false_and]
+          · simp only [h128', decide_false, Bool.false_and]
+      · rename_i h256
+        rw [Nat.zero_testBit]
+        by_cases hi : i < 256
+        · simp only [hi, decide_true, Bool.true_and]
+          by_cases hio : s ≤ i
+          · omega
+          · simp only [ge_iff_le, hio, decide_false, Bool.false_and]
+        · simp only [hi, decide_false, Bool.false_and]
 
 /-- A right shift by `256` or more gives `0`. -/
 theorem U256.shiftRight_eq_zero_of_le (x : U256) {s : Nat} (h : 256 ≤ s) : x >>> s = 0 := by
@@ -517,7 +539,7 @@ theorem U256.toNat_max_shiftRight {k : Nat} (hk : k ≤ 256) :
 theorem Nat.two_pow_sub_two_pow_or {k y : Nat} (hk : k ≤ 256) (hy : y < 2 ^ 256) :
     (2 ^ 256 - 2 ^ k) ||| y = 2 ^ 256 - 2 ^ k + y % 2 ^ k := by
   rw [Nat.two_pow_sub_two_pow_eq_shiftLeft hk,
-    Nat.shiftLeft_add_eq_or_of_lt (Nat.mod_lt _ (by positivity))]
+    Nat.shiftLeft_add_eq_or_of_lt (Nat.mod_lt _ (Nat.pow_pos (by omega)))]
   apply Nat.eq_of_testBit_eq; intro i
   rw [Nat.testBit_or, Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one,
     Nat.testBit_mod_two_pow]

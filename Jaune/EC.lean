@@ -131,7 +131,7 @@ def zipWithZero {ξ} [Zero ξ] : List ξ → List ξ → List (ξ × ξ)
   | x :: xs, [] => (x, 0) :: zipWithZero xs []
   | x :: xs, y :: ys => (x, y) :: zipWithZero xs ys
 
-lemma zipWithZero_length {ξ} [Zero ξ] (xs ys : List ξ) :
+theorem zipWithZero_length {ξ} [Zero ξ] (xs ys : List ξ) :
   (zipWithZero xs ys).length = max xs.length ys.length := by
   induction xs generalizing ys with
     | nil =>
@@ -147,18 +147,18 @@ lemma zipWithZero_length {ξ} [Zero ξ] (xs ys : List ξ) :
 def zipWithZeroLeft {ξ} [Zero ξ] (xs ys : List ξ) : List (ξ × ξ) :=
   (zipWithZero xs.reverse ys.reverse).reverse
 
-lemma zipWithZeroLeft_length {ξ} [Zero ξ] (xs ys : List ξ) :
+theorem zipWithZeroLeft_length {ξ} [Zero ξ] (xs ys : List ξ) :
   (zipWithZeroLeft xs ys).length = max xs.length ys.length := by
   simp [zipWithZeroLeft, zipWithZero_length]
 
-lemma trimZero_length {ξ} [Zero ξ] [DecidableEq ξ] (xs : List ξ) :
+theorem trimZero_length {ξ} [Zero ξ] [DecidableEq ξ] (xs : List ξ) :
   (trimZero xs).length ≤ xs.length := by
   simp [trimZero, List.length_dropWhile_le]
 
 def PolynomialCoefficients.sub {p} (xs ys : PolynomialCoefficients p) : PolynomialCoefficients p :=
   trimZero <| (zipWithZeroLeft xs ys).map (fun ⟨x, y⟩ => x - y)
 
-lemma PolynomialCoefficients.sub_length {p} (xs ys : PolynomialCoefficients p) :
+theorem PolynomialCoefficients.sub_length {p} (xs ys : PolynomialCoefficients p) :
   (PolynomialCoefficients.sub xs ys).length ≤ max xs.length ys.length := by
   apply le_trans (trimZero_length _)
   simp [List.length_map, zipWithZeroLeft_length]
@@ -198,7 +198,7 @@ def PolynomialCoefficients.divMod {p} (xs ys : PolynomialCoefficients p) : Polyn
       (PolynomialCoefficients.add (c :: zeroes) div, mod)
 termination_by xs.length
 
-lemma PolynomialCoefficients.divMod_snd_length {p} (xs) (len) (y) (ys : PolynomialCoefficients p) :
+theorem PolynomialCoefficients.divMod_snd_length {p} (xs) (len) (y) (ys : PolynomialCoefficients p) :
   xs.length ≤ len → (PolynomialCoefficients.divMod xs (y :: ys)).snd.length ≤ ys.length := by
   revert xs
   induction len with
@@ -216,8 +216,8 @@ lemma PolynomialCoefficients.divMod_snd_length {p} (xs) (len) (y) (ys : Polynomi
       simp [List.length] at h_le
       apply ih
       apply le_trans (PolynomialCoefficients.sub_length _ _)
-      simp [List.length_map, List.length_replicate, List.length_append, h_le]
-      rw [← Nat.add_sub_assoc h_le', Nat.add_sub_cancel_left];
+      simp [List.length_map, List.length_replicate, List.length_append]
+      rw [← Nat.add_sub_assoc h_le', Nat.add_sub_cancel_left, Nat.max_self]
       apply h_le
 
 def PolynomialCoefficients.div {p} (xs ys : PolynomialCoefficients p) : PolynomialCoefficients p :=
@@ -281,7 +281,7 @@ instance {p} : HDiv (PolynomialCoefficients p) (PolynomialCoefficients p) (Polyn
 instance {p} : HMod (PolynomialCoefficients p) (PolynomialCoefficients p) (PolynomialCoefficients p) :=
   ⟨PolynomialCoefficients.mod⟩
 
-lemma PolynomialCoefficients.mod_cons_length {p} (y) (xs ys : PolynomialCoefficients p) :
+theorem PolynomialCoefficients.mod_cons_length {p} (y) (xs ys : PolynomialCoefficients p) :
   (xs % (y :: ys)).length < (y :: ys).length := by
   simp [List.length]; apply Nat.lt_succ_of_le
   apply PolynomialCoefficients.divMod_snd_length _ _ _ _ (le_refl _)

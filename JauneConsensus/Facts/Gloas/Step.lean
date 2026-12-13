@@ -17,7 +17,7 @@ binds, conditionals and loops, closing each leaf through two extensible hooks:
 * `gstep_rebase h` (default: `StepRel.ok_rebase` with the relation inferred) moves the goal onto
   the state a sub-step produced;
 * `gstep_of h` proves `rel.R s (f x)` from `h : c' = .ok x` for a sub-step `c'` whose relation
-  lemma is already proved (each relation registers its lemmas by `macro_rules`, as
+  theorem is already proved (each relation registers its lemmas by `macro_rules`, as
   `AnchorInv.lean` does for `pres_of`, in the form
   `(have hh := StepRel.of_ok (lemma _ ..) $h; exact hh)`, so that the lemma's result type, possibly
   through a projection such as `p.1`, is fixed before it meets the goal); the loop rules (`ok_forIn_list`, `ok_forIn_array`) are

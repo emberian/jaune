@@ -81,7 +81,7 @@ private theorem modexp_ok_lengthsInBounds {input : PrecompileInput} {cost : Nat}
   split at h
   · cases h
   · rename_i hguard
-    exact not_not.mp hguard
+    exact Decidable.of_not_not hguard
 
 private theorem osaka_modexp_modulus_le (baseLength expLength modulusLength : Nat)
     (h : modexpLengthsInBounds osakaModexpRules
@@ -119,7 +119,7 @@ theorem modexp_ok_output_length_lt_two_pow_160
   have hprice := modexp_ok_selected_cost h
   rcases initialized_modexp_rules input with ⟨hc, hm⟩ | ⟨hc, hm⟩ | ⟨hc, hm⟩
   · rw [hc, hm] at hprice
-    by_contra hnot
+    apply Decidable.byContradiction; intro hnot
     have hmod : 2 ^ 160 ≤ Bytes.sliceToNat input.calldata 64 32 := by omega
     have hlarge := pragueModexpGasCost_large_modulus
       (baseLength := Bytes.sliceToNat input.calldata 0 32)
@@ -138,7 +138,7 @@ theorem modexp_ok_output_length_lt_two_pow_160
     have hsmall : 1024 < (2 : Nat) ^ 160 := by decide
     omega
   · rw [hc, hm] at hprice
-    by_contra hnot
+    apply Decidable.byContradiction; intro hnot
     have hmod : 2 ^ 160 ≤ Bytes.sliceToNat input.calldata 64 32 := by omega
     have hlarge := eip198ModexpGasCost_large_modulus
       (baseLength := Bytes.sliceToNat input.calldata 0 32)
@@ -489,7 +489,7 @@ theorem modexp_ok_output_length_lt_two_pow_63 {input : PrecompileInput} {cost : 
   have hprice := modexp_ok_selected_cost h
   rcases initialized_modexp_rules input with ⟨hc, hm⟩ | ⟨hc, hm⟩ | ⟨hc, hm⟩
   · rw [hc, hm] at hprice
-    by_contra hnot
+    apply Decidable.byContradiction; intro hnot
     have hmod : 2 ^ 63 ≤ Bytes.sliceToNat input.calldata 64 32 := by omega
     have hlarge := pragueModexpGasCost_two_pow_63_le
       (baseLength := Bytes.sliceToNat input.calldata 0 32)
@@ -506,7 +506,7 @@ theorem modexp_ok_output_length_lt_two_pow_63 {input : PrecompileInput} {cost : 
         exact modexp_ok_lengthsInBounds h)
     omega
   · rw [hc, hm] at hprice
-    by_contra hnot
+    apply Decidable.byContradiction; intro hnot
     have hmod : 2 ^ 63 ≤ Bytes.sliceToNat input.calldata 64 32 := by omega
     have hlarge := eip198ModexpGasCost_two_pow_63_le
       (baseLength := Bytes.sliceToNat input.calldata 0 32)
