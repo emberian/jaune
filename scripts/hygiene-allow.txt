@@ -15,23 +15,32 @@
 # Keep a justification comment above every entry. When the underlying code is
 # removed, delete its entry (the gate warns about stale entries).
 
-# `@[csimp] execFueled_eq_cached` — the one compiled-code substitution in Jaune.
+# `@[csimp] Frame.runFueled_eq_cached` — the one compiled-code substitution in
+# Jaune.
 #
-# WHAT IT CARRIES. The proposition is `execFueled = execFueledCached`, a fully
-# proved theorem, not an assertion. Its proof is `execFueledCachedCore_fst`,
-# which chains up from `CalldataCache.get_fst` through `prepareCall.stepCached_fst`,
-# `MessageOp.stepCached_fst`, `NextOp.stepCached_fst` and `stepCached_fst`. The
-# cache structure itself carries a proof field
-# `valid : calldata = key.data.sliceD key.inputIndex key.inputSize 0`, erased by
-# code generation, so a cache hit is definitionally accountable to the ordinary
-# slice and no cached run can observe a value the uncached run would not.
+# WHAT IT CARRIES. The proposition is `Frame.runFueled = Frame.runFueledCached`,
+# a fully proved theorem, not an assertion. Its proof is
+# `Frame.runFueledCachedCore_fst`, which chains up from `CalldataCache.get_fst`
+# through `prepareCall.stepCached_fst`, `MessageOp.stepCached_fst` and
+# `NextOp.stepCached_fst`, and from `JumpTable.scan_valid` through
+# `JumpOp.stepCoreWith_eq` and `JumpOp.stepCached_eq`, to `stepCached_fst`. Both
+# caches carry a proof field, erased by code generation: the calldata cache's
+# `valid : calldata = key.data.sliceD key.inputIndex key.inputSize 0`, so a
+# cache hit is definitionally accountable to the ordinary slice, and the jump
+# table's `valid : ∀ k, destinations.getD k false = jumpable code k`, proved
+# through `jumpable_eq_jumpdestOk`, so no cached run can observe a value the
+# uncached run would not.
 #
-# WHY IT IS ALLOWED RATHER THAN REMOVED. It is the landed fix for the
-# depth-1024 one-megabyte calldata retention defect (goal
+# WHY IT IS ALLOWED RATHER THAN REMOVED. It carries two landed fixes. The first
+# is for the depth-1024 one-megabyte calldata retention defect (goal
 # `jaune-linux-16gb-memory-v1`): `prepareCall.step` evaluated a fresh
-# million-byte `Bytes` slice per frame and `execFueled` kept every ancestor's
+# million-byte `Bytes` slice per frame and the driver kept every ancestor's
 # copy live, ~32 MB of list cells per live call. Sharing the evaluated slice is
-# what makes the former offender run in 0.32 s at 57 MB.
+# what makes the former offender run in 0.32 s at 57 MB. The second is the jump
+# test: `jumpable`'s backward `noPushBefore` scan takes time exponential in the
+# push opcodes before the destination, and `JUMP`/`JUMPI` evaluated it on every
+# jump, so real mainnet contracts did not finish. The cached driver builds one
+# table per entered frame by the linear forward scan `opStarts` and reads it.
 #
 # WHY IT IS LISTED RATHER THAN SILENT. `@[csimp]` is the attribute that makes
 # the compiled binary run a different function from the elaborated definition,

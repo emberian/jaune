@@ -484,10 +484,12 @@ footer a:hover{color:var(--ink)}
           are the definitions Lean compiles into the binary that runs the fixture corpus.
           There is no reference model to drift out of sync, because each rule of the protocol
           is written down exactly once. The one place the binary runs something else is declared:
-          a calldata-sharing <span class="mono">Frame.runFueledCached</span> replaces
+          a cached <span class="mono">Frame.runFueledCached</span> replaces
           <span class="mono">Frame.runFueled</span> in compiled code, through an
-          <span class="mono">@[csimp]</span> theorem proving the two equal; the sharing applies on
-          the pre-Amsterdam forks.
+          <span class="mono">@[csimp]</span> theorem proving the two equal. It shares calldata
+          slices on the pre-Amsterdam forks, and on every fork reads each frame’s jump
+          destinations from a table built once by a forward scan, proved equal to the
+          specification’s backward <span class="mono">jumpable</span>.
         </p>
       </div>
       <div class="panel">
@@ -1451,8 +1453,10 @@ footer a:hover{color:var(--ink)}
           <li>The message-settlement theorems for revert and exceptional halt hold for Paris through
             BPO2; the pre-Paris touched-account sweep and Amsterdam’s state-gas dimension keep them
             from applying unchanged, and no Amsterdam form is proved yet.</li>
-          <li>Jump destinations: the Amsterdam walk is proved equal to the earlier one, but the bridge
-            from either walk to the interpreter’s own scan is sampled on 64 KiB blobs, not proved.</li>
+          <li>Jump destinations: the Amsterdam walk is proved equal to the earlier one, and the
+            interpreter’s backward scan is proved equal to the forward scan its compiled code
+            reads, but the bridge from either walk to that scan is sampled on 64 KiB blobs, not
+            proved.</li>
           <li>There is no running-prefix interface: an <span class="mono">Exec</span> derivation always
             runs to an outcome.</li>
         </ul>

@@ -263,7 +263,9 @@ the external-consumer smoke source, alongside the original `dbg_trace` and
 exactly one row, the proved `@[csimp]` substitution `Frame.runFueled_eq_cached`
 in `Jaune/Implementation/CachedDriver.lean`. It is a kernel-checked equality
 `Frame.runFueled = Frame.runFueledCached`, and it makes the compiled binary run the
-calldata-sharing implementation. The row's written justification is in the
+cached implementation, which shares one evaluated calldata slice between frames and reads
+each frame's jump destinations from a table built once by the forward scan `opStarts`
+(equal to `jumpable` by `jumpable_eq_jumpdestOk`). The row's written justification is in the
 allowlist. So the claim this document makes about Jaune's trusted path is
 defended by a gate on every push rather than being a property of the source at
 the moment someone last looked. Adding an allowlist entry is the only way to

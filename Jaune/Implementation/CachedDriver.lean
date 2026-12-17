@@ -1,6 +1,8 @@
 import Jaune.MessageCall.Driver
 
-/-! The cached calldata interpreter for checked frames, with its exact specification equation. -/
+/-! The cached interpreter for checked frames, with its exact specification equation. It keeps
+two things the ordinary driver recomputes: one evaluated calldata slice, shared between frames,
+and for each entered frame one table of its code's valid jump destinations. -/
 
 namespace Jaune
 
@@ -296,6 +298,89 @@ private theorem MessageOp.stepCached_fst (ctx : CallContext) (s : Frame.State)
       all_goals rfl
     · rfl
 
+/-! The jump table: the valid jump destinations of one frame's code, computed once when the frame
+is entered by the linear forward scan `opStarts`. A jump then reads one array entry, where
+`jumpable` scans backward from the destination in time exponential in the push opcodes before
+it. The proof field is erased by code generation and makes every entry accountable to
+`jumpable`, through `jumpable_eq_jumpdestOk`. -/
+
+/-- The valid jump destinations of `code`: the entry at `k` is `jumpable code k`, and past the
+end of the code it is `false`. -/
+structure JumpTable (code : ByteArray) where
+  destinations : Array Bool
+  valid : ∀ k, destinations.getD k false = jumpable code k
+
+/-- Whether `k` is a valid jump destination of the table's code. -/
+@[inline] def JumpTable.get {code : ByteArray} (table : JumpTable code) (k : Nat) : Bool :=
+  table.destinations.getD k false
+
+/-- A table's lookup is `jumpable` on its code. -/
+theorem JumpTable.get_eq {code : ByteArray} (table : JumpTable code) :
+    table.get = jumpable code :=
+  funext table.valid
+
+/-- The forward scan: one flag per byte of `code`, set on a `JUMPDEST` that starts an
+instruction. -/
+private def JumpTable.scan (code : ByteArray) : Array Bool :=
+  let starts := (opStarts code).toArray
+  Array.ofFn (n := code.size) fun i => decide (code[i] = JumpOp.toUInt8 .jumpdest) && starts.getD i false
+
+private theorem JumpTable.scan_valid (code : ByteArray) (k : Nat) :
+    (JumpTable.scan code).getD k false = jumpable code k := by
+  rw [jumpable_eq_jumpdestOk]
+  show (if h : k < (JumpTable.scan code).size then (JumpTable.scan code)[k] else false) = _
+  unfold JumpTable.scan jumpdestOk opStartAt
+  by_cases hk : k < code.size
+  · simp only [Array.size_ofFn, hk, dite_true, Array.getElem_ofFn, Array.getD_eq_getD_getElem?,
+      List.getElem?_toArray, List.getD_eq_getElem?_getD, Bool.decide_and, Bool.decide_eq_true]
+    rfl
+  · simp [hk]
+
+/-- The jump table of `code`, by one forward scan. -/
+def JumpTable.ofCode (code : ByteArray) : JumpTable code :=
+  ⟨JumpTable.scan code, JumpTable.scan_valid code⟩
+
+/-- `JumpOp.stepCore` with `ok` as the jump test in place of `jumpable` of the frame's code. -/
+private def JumpOp.stepCoreWith (ok : Nat → Bool) (pc : Nat) (s : Frame.State) :
+    JumpOp → Except (ExceptionalHalt × Frame.State) (Nat × Frame.State)
+  | .jumpdest => do
+    let s ← s.chargeGas Gas.jumpdest
+    .ok (pc + 1, s)
+  | .jump => do
+    let (dest, s) ← s.pop
+    let s ← s.chargeGas Gas.mid
+    Except.assert (ok dest.toNat) (.invalidJumpDestination .none, s)
+    .ok (dest.toNat, s)
+  | .jumpi => do
+    let (dest, s) ← s.pop
+    let (cond, s) ← s.pop
+    let s ← s.chargeGas Gas.high
+    let pc' : Nat ←
+      if cond = 0 then .ok (pc + 1)
+      else do
+        Except.assert (ok dest.toNat) (.invalidJumpDestination .none, s)
+        .ok dest.toNat
+    .ok (pc', s)
+
+private theorem JumpOp.stepCoreWith_eq {ok : Nat → Bool} {ctx : CallContext}
+    (h : ∀ k, ok k = jumpable ctx.code k) (pc : Nat) (s : Frame.State) (j : JumpOp) :
+    JumpOp.stepCoreWith ok pc s j = JumpOp.stepCore pc ctx s j := by
+  obtain rfl : ok = jumpable ctx.code := funext h
+  cases j <;> rfl
+
+/-- `JumpOp.step` reading the frame's jump table. -/
+private def JumpOp.stepCached (r : Frame.Running) (table : JumpTable r.context.code)
+    (j : JumpOp) : Except (ExceptionalHalt × Frame.State) Frame.Running :=
+  match JumpOp.stepCoreWith table.get r.pc r.state j with
+  | .error e => .error e
+  | .ok (pc, s) => .ok ⟨pc, r.context, s⟩
+
+private theorem JumpOp.stepCached_eq (r : Frame.Running) (table : JumpTable r.context.code)
+    (j : JumpOp) : JumpOp.stepCached r table j = JumpOp.step r j := by
+  unfold JumpOp.stepCached JumpOp.step
+  rw [JumpOp.stepCoreWith_eq (ok := table.get) (fun k => table.valid k)]
+  rfl
+
 private def NextOp.stepCached (r : Frame.Running) (cache : Option CalldataCache) (n : NextOp) :
     Step × Option CalldataCache :=
   let pc := r.pc + n.size
@@ -309,43 +394,49 @@ private theorem NextOp.stepCached_fst (r : Frame.Running) (cache : Option Callda
     (n : NextOp) : (NextOp.stepCached r cache n).1 = NextOp.step r n := by
   cases n <;> simp [NextOp.stepCached, NextOp.step, MessageOp.stepCached_fst]
 
-private def stepCached (r : Frame.Running) (cache : Option CalldataCache) :
-    Except Fault Step × Option CalldataCache :=
+private def stepCached (r : Frame.Running) (table : JumpTable r.context.code)
+    (cache : Option CalldataCache) : Except Fault Step × Option CalldataCache :=
   match r.getOp with
   | some (.next n) =>
     let result := NextOp.stepCached r cache n
     (.ok result.1, result.2)
+  | some (.jump j) => (.ok (Step.ofJump (JumpOp.stepCached r table j)), cache)
   | _ => (step r, cache)
 
-private theorem stepCached_fst (r : Frame.Running) (cache : Option CalldataCache) :
-    (stepCached r cache).1 = step r := by
+private theorem stepCached_fst (r : Frame.Running) (table : JumpTable r.context.code)
+    (cache : Option CalldataCache) : (stepCached r table cache).1 = step r := by
   unfold stepCached step
   cases h : r.getOp with
   | none => rfl
   | some op =>
     cases op with
     | next n => simp only [NextOp.stepCached_fst]
-    | jump j => rfl
+    | jump j => simp only [JumpOp.stepCached_eq]
     | halt l => rfl
 
-/-- Cache-threaded driver. Its semantic component is proved below to be exactly
-`Checked.execFueled`; the extra component only retains a shareable physical representative of an
-exact calldata slice, threaded through a child's run into its caller's continuation. -/
+/-- Cache-threaded driver over a running frame and its jump table. Its semantic component is
+proved below to be exactly `Frame.runFueled`; the extra component only retains a shareable
+physical representative of an exact calldata slice, threaded through a child's run into its
+caller's continuation. A child gets its own code's table when it is entered, and its caller
+keeps its own table across the child's run. -/
 private def Frame.runFueledCachedCore :
-    Frame.Running → Nat → Option CalldataCache → Fueled Fault Frame.Exit × Option CalldataCache
-  | _, 0, cache => (Fueled.exhausted, cache)
-  | r, fuel + 1, cache =>
-    let ⟨step, cache⟩ := stepCached r cache
+    (r : Frame.Running) → JumpTable r.context.code → Nat → Option CalldataCache →
+      Fueled Fault Frame.Exit × Option CalldataCache
+  | _, _, 0, cache => (Fueled.exhausted, cache)
+  | r, table, fuel + 1, cache =>
+    let ⟨step, cache⟩ := stepCached r table cache
     match step with
     | .error fault => (Fueled.ofExcept (.error fault), cache)
     | .ok (.exit e) => (Fueled.ofExcept (.ok e), cache)
-    | .ok (.next pc s) => Frame.runFueledCachedCore ⟨pc, r.context, s⟩ fuel cache
+    | .ok (.next pc s) => Frame.runFueledCachedCore ⟨pc, r.context, s⟩ table fuel cache
     | .ok (.spawn child pending pc) =>
       let ⟨settled, cache⟩ : Option (Except Fault Frame.Result) × Option CalldataCache :=
         match enter child with
         | .done result => (some result, cache)
         | .run childRunning =>
-          let ⟨childResult, cache⟩ := Frame.runFueledCachedCore childRunning fuel cache
+          let ⟨childResult, cache⟩ :=
+            Frame.runFueledCachedCore childRunning (JumpTable.ofCode childRunning.context.code)
+              fuel cache
           ((childResult.run).map (· >>= settle child), cache)
       match settled with
       | none => (Fueled.exhausted, cache)
@@ -354,22 +445,23 @@ private def Frame.runFueledCachedCore :
         match resume r.context.block.rules pending child.checkpoint result with
         | .error fault => (Fueled.ofExcept (.error fault), cache)
         | .ok (.error (reason, s)) => (Fueled.ofExcept (.ok (.halted reason s)), cache)
-        | .ok (.ok s) => Frame.runFueledCachedCore ⟨pc, r.context, s⟩ fuel cache
+        | .ok (.ok s) => Frame.runFueledCachedCore ⟨pc, r.context, s⟩ table fuel cache
 
 private theorem Frame.runFueledCachedCore_fst :
-    ∀ fuel r cache, (Frame.runFueledCachedCore r fuel cache).1 = Frame.runFueled r fuel := by
+    ∀ fuel r table cache,
+      (Frame.runFueledCachedCore r table fuel cache).1 = Frame.runFueled r fuel := by
   intro fuel
   induction fuel with
-  | zero => intro r cache; rfl
+  | zero => intro r table cache; rfl
   | succ fuel ih =>
-    intro r cache
-    rcases hstep : stepCached r cache with ⟨st, cache'⟩
-    have hs : st = step r := by simpa [hstep] using stepCached_fst r cache
+    intro r table cache
+    rcases hstep : stepCached r table cache with ⟨st, cache'⟩
+    have hs : st = step r := by simpa [hstep] using stepCached_fst r table cache
     simp only [Frame.runFueledCachedCore, hstep, Frame.runFueled, ← hs]
     rcases st with fault | (e | ⟨pc, s⟩ | ⟨child, pending, pc⟩)
     · rfl
     · rfl
-    · exact ih ⟨pc, r.context, s⟩ cache'
+    · exact ih ⟨pc, r.context, s⟩ table cache'
     · dsimp only
       cases hentry : enter child with
       | done res =>
@@ -381,12 +473,13 @@ private theorem Frame.runFueledCachedCore_fst :
             fault | (⟨reason, s⟩ | s)
           · rfl
           · rfl
-          · exact ih _ cache'
+          · exact ih ⟨pc, r.context, s⟩ table cache'
       | run childRunning =>
         dsimp only
-        rcases hchild : Frame.runFueledCachedCore childRunning fuel cache' with ⟨childResult, cache''⟩
+        rcases hchild : Frame.runFueledCachedCore childRunning
+            (JumpTable.ofCode childRunning.context.code) fuel cache' with ⟨childResult, cache''⟩
         have hc : childResult = Frame.runFueled childRunning fuel := by
-          simpa [hchild] using ih childRunning cache'
+          simpa [hchild] using ih childRunning (JumpTable.ofCode childRunning.context.code) cache'
         subst hc
         dsimp only
         cases (Frame.runFueled childRunning fuel).run with
@@ -400,18 +493,19 @@ private theorem Frame.runFueledCachedCore_fst :
               fault | (⟨reason, s⟩ | s)
             · rfl
             · rfl
-            · exact ih _ cache''
+            · exact ih ⟨pc, r.context, s⟩ table cache''
 
-/-- The cached driver. -/
+/-- The cached driver: the top frame starts with its own code's jump table and no cached
+calldata. -/
 def Frame.runFueledCached (r : Frame.Running) (fuel : Nat) : Fueled Fault Frame.Exit :=
-  (Frame.runFueledCachedCore r fuel none).1
+  (Frame.runFueledCachedCore r (JumpTable.ofCode r.context.code) fuel none).1
 
 /-- The driver is its cached twin, and the compiled-code substitution: code compiled with this
-in scope runs `execFueledCached` wherever it calls `execFueled`. -/
+in scope runs `Frame.runFueledCached` wherever it calls `Frame.runFueled`. -/
 @[csimp] private theorem Frame.runFueled_eq_cached :
     Frame.runFueled = Frame.runFueledCached := by
   funext r fuel
   symm
-  exact Frame.runFueledCachedCore_fst fuel r none
+  exact Frame.runFueledCachedCore_fst fuel r (JumpTable.ofCode r.context.code) none
 
 end Jaune
