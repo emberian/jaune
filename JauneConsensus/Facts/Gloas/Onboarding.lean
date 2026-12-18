@@ -247,7 +247,7 @@ theorem array_idxOf?_some {a : Array BLSPubkey} {x : BLSPubkey} {i : Nat} (h : a
 
 theorem sorted_eq {m : Nat} {l1 l2 : List (Fin m)} (h1 : l1.Pairwise (· < ·))
     (h2 : l2.Pairwise (· < ·)) (h : ∀ x, x ∈ l1 ↔ x ∈ l2) : l1 = l2 :=
-  List.Subset.antisymm_of_pairwise h1 h2 (fun x hx => (h x).mp hx) (fun x hx => (h x).mpr hx)
+  Jaune.List.Subset.antisymm_of_pairwise h1 h2 (fun x hx => (h x).mp hx) (fun x hx => (h x).mpr hx)
 
 /-! ## The declarative onboarding specification (B1 fork step, design.md §4)
 
@@ -329,7 +329,7 @@ structure OnboardingSpec (P : Preset) (ctx : Context) (V : List BLSPubkey) (Q : 
   dropped : ∀ t ∈ X, DropAt ctx V Q K R t
   topUp : ∀ t ∈ T, TopUpAt V Q R t
   kept : Qkept = K.map (fun t => Q[t])
-  records : List.Forall₂ (OnboardedRecord P Q T) R builders
+  records : Jaune.List.Forall₂ (OnboardedRecord P Q T) R builders
 
 /-! ## The partition is unique -/
 
@@ -430,7 +430,7 @@ theorem OnboardingSpec.unique {P : Preset} {ctx : Context} {V : List BLSPubkey}
   have key : ∀ (m : Nat) (t : Fin Q.length), t.val = m →
       (t ∈ K ↔ t ∈ K') ∧ (t ∈ R ↔ t ∈ R') ∧ (t ∈ T ↔ t ∈ T') ∧ (t ∈ X ↔ t ∈ X') := by
     intro m
-    induction m using Nat.strong_induction_on with
+    induction m using Jaune.Nat.strong_induction_on with
     | _ m ih =>
       intro t ht
       subst ht
@@ -540,13 +540,13 @@ theorem sum_topUpTotal {Q : List PendingDeposit} {R : List (Fin Q.length)} (hR :
     simp only [Bool.and_eq_true, decide_eq_true_eq]
     constructor
     · rintro ⟨_, h⟩
-      exact List.inj_on_of_nodup_map hpk hr hr0.1 ((pubkey_beq_iff.mp h).symm.trans he.symm)
+      exact Jaune.List.inj_on_of_nodup_map hpk hr hr0.1 ((pubkey_beq_iff.mp h).symm.trans he.symm)
     · rintro rfl
       exact ⟨Fin.lt_def.mpr (by simpa using hr0.2), pubkey_beq_iff.mpr he.symm⟩
 
 theorem records_balances {P : Preset} {Q : List PendingDeposit} {T : List (Fin Q.length)} :
     ∀ {R : List (Fin Q.length)} {bs : List JauneConsensus.Gloas.Builder},
-      List.Forall₂ (OnboardedRecord P Q T) R bs →
+      Jaune.List.Forall₂ (OnboardedRecord P Q T) R bs →
       bs.map (·.balance.toNat) = R.map (fun r => Q[r].amount.toNat + topUpTotal Q T r)
   | _, _, .nil => rfl
   | _, _, .cons h hs => by rw [List.map_cons, List.map_cons, h.balance, records_balances hs]
@@ -559,7 +559,7 @@ theorem OnboardingSpec.total {P : Preset} {ctx : Context} {V : List BLSPubkey}
     {q : List PendingDeposit} (S : OnboardingSpec P ctx V Q K R T X bs q) :
     (bs.map (·.balance.toNat)).sum = ((R ++ T).map (fun t => Q[t].amount.toNat)).sum := by
   rw [records_balances S.records, sum_map_add', List.map_append, List.sum_append,
-    sum_topUpTotal (S.increasing.2.1.imp ne_of_lt) S.pubkeys_nodup T
+    sum_topUpTotal (S.increasing.2.1.imp Jaune.ne_of_lt) S.pubkeys_nodup T
       (fun t ht => (S.topUp t ht).2)]
 
 /-- **Order dependence (design R8).** A deposit after a registered one with the same pubkey is a
@@ -771,7 +771,7 @@ theorem Invariant.appendRegistered {e : Fin Q.length} {K R T X : List (Fin Q.len
       rw [Array.getElem_push, dite_eq_right (by rw [I.size]; omega)]
       exact hb
   · rw [List.map_append, List.nodup_append]
-    refine ⟨I.nodup, List.nodup_singleton _, ?_⟩
+    refine ⟨I.nodup, Jaune.List.nodup_singleton _, ?_⟩
     intro a ha c hc
     simp only [List.map_cons, List.map_nil, List.mem_singleton] at hc
     subst hc
@@ -826,7 +826,7 @@ theorem Invariant.appendToppedUp {e : Fin Q.length} {K R T X : List (Fin Q.lengt
       have hne : Q[e].pubkey ≠ Q[R[k]].pubkey := by
         intro e
         rw [← hpk, ← hbi, hri.pubkey] at e
-        have := (List.Nodup.getElem_inj_iff I.nodup (i := i) (j := k)
+        have := (Jaune.List.Nodup.getElem_inj_iff I.nodup (i := i) (j := k)
           (hi := by rw [List.length_map, ← I.size]; exact hil)
           (hj := by rw [List.length_map]; exact h1)).mp (by simp only [List.getElem_map]; exact e)
         exact hki this.symm
@@ -924,7 +924,7 @@ theorem fold_invariant {Varr : Array BLSPubkey} (hV : Varr.toList = V)
 private theorem forall₂_of_getElem {α β : Type} {R : α → β → Prop} :
     ∀ {l₁ : List α} {l₂ : List β}, l₁.length = l₂.length →
       (∀ (k : Nat) (h1 : k < l₁.length) (h2 : k < l₂.length), R l₁[k] l₂[k]) →
-      List.Forall₂ R l₁ l₂
+      Jaune.List.Forall₂ R l₁ l₂
   | [], [], _, _ => .nil
   | a :: l₁, b :: l₂, hlen, h =>
     .cons (h 0 (by simp) (by simp))

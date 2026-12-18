@@ -345,10 +345,10 @@ def ValidatorArrayRelation (A B : Array Validator) : Prop :=
     ∃ v, A[j]? = some v ∧ CredentialKeep v v' ∧ (ExitOk v → ExitOk v')
 
 theorem ValidatorArrayRelation.refl (A : Array Validator) : ValidatorArrayRelation A A :=
-  ⟨le_refl _, fun _ v' h => ⟨v', h, CredentialKeep.refl _, id⟩⟩
+  ⟨Jaune.le_refl _, fun _ v' h => ⟨v', h, CredentialKeep.refl _, id⟩⟩
 
 theorem ValidatorArrayRelation.trans {A B C : Array Validator} (h1 : ValidatorArrayRelation A B) (h2 : ValidatorArrayRelation B C) : ValidatorArrayRelation A C := by
-  refine ⟨le_trans h1.1 h2.1, fun j w hw => ?_⟩
+  refine ⟨Jaune.le_trans h1.1 h2.1, fun j w hw => ?_⟩
   obtain ⟨v, hv, hk, hx⟩ := h2.2 j w hw
   obtain ⟨u, hu, hk', hx'⟩ := h1.2 j v hv
   exact ⟨u, hu, hk'.trans hk, fun h => hx (hx' h)⟩
@@ -358,7 +358,7 @@ theorem validatorArrayRelation_set_effectiveBalance {V V' : Ssz.List Validator P
     (hs : V.set i { v with effective_balance := eb } site = .ok V') : ValidatorArrayRelation V.toArray V'.toArray := by
   obtain ⟨hi, hVe⟩ := set_ok hs
   have hv := get_ok hg
-  refine ⟨le_of_eq (by rw [hVe, Array.size_set]), fun j w hw => ?_⟩
+  refine ⟨Jaune.le_of_eq (by rw [hVe, Array.size_set]), fun j w hw => ?_⟩
   rw [hVe, Array.getElem?_set] at hw
   by_cases hj : i = j
   · subst hj

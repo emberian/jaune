@@ -191,14 +191,14 @@ theorem routed_sweep_zero (hspe : 2 ≤ P.SLOTS_PER_EPOCH) {st : GloasState P} {
     (hbb : st.builders.toArray.size ≤ 2 ^ 40) (hx : ExitedHaveNoPending st)
     {bi : U64} {b : JauneConsensus.Gloas.Builder} (hb : st.builders.toArray[bi.toNat]? = some b)
     (hp : pendingBalance st bi.toNat ≠ 0) : routedSum bi sw.toList = 0 := by
-  have hbi : bi.toNat < 2 ^ 40 := lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb).1 hbb
+  have hbi : bi.toNat < 2 ^ 40 := Jaune.lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb).1 hbb
   refine routedSum_zero (fun w hw hR => ?_)
   obtain ⟨k, hk, hkw⟩ := List.mem_iff_getElem.mp hw
   have hk' : k < sw.size := by simpa using hk
   have hkw' : sw[k] = w := by rw [← hkw]; simp
   obtain ⟨bj, b', e, he, hcv, hb', hwe, -⟩ := getBuildersSweepWithdrawals_provenance h k hk'
   rw [hkw'] at hcv
-  have hbj : bj.toNat < 2 ^ 40 := lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb').1 hbb
+  have hbj : bj.toNat < 2 ^ 40 := Jaune.lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb').1 hbb
   have hij := routes_inj hR hcv hbi hbj
   rw [hij, hb'] at hb
   cases hb

@@ -53,7 +53,7 @@ theorem list_sum_le_of_entries {α : Type} (f : α → Nat) :
     ∀ (l l' : List α), l.length = l'.length →
       (∀ (j : Nat) (x y : α), l[j]? = some x → l'[j]? = some y → f y ≤ f x) →
       (l'.map f).sum ≤ (l.map f).sum
-  | [], [], _, _ => le_refl _
+  | [], [], _, _ => Jaune.le_refl _
   | [], _ :: _, h, _ => by simp at h
   | _ :: _, [], h, _ => by simp at h
   | x :: l, y :: l', h, hle => by
@@ -236,7 +236,7 @@ theorem mem_of_mem_extract' {α : Type} {a : Array α} {i j : Nat} {x : α}
 
 theorem filter_map_sum_le {α : Type} (c : α → Bool) (f : α → Nat) :
     ∀ l : List α, ((l.filter c).map f).sum ≤ (l.map f).sum
-  | [] => le_refl _
+  | [] => Jaune.le_refl _
   | a :: l => by
     have := filter_map_sum_le c f l
     by_cases hc : c a = true
@@ -326,7 +326,7 @@ theorem exitedHaveNoPending_of_equalities {s s' : GloasState P} (hb : s'.builder
     (hw : s'.builder_pending_withdrawals = s.builder_pending_withdrawals)
     (hp : s'.builder_pending_payments = s.builder_pending_payments) (h : ExitedHaveNoPending s) :
     ExitedHaveNoPending s' :=
-  exitedHaveNoPending_of hb (fun i => (pendingBalance_of_equalities hw hp i).le) h
+  exitedHaveNoPending_of hb (fun i => Jaune.Eq.le (pendingBalance_of_equalities hw hp i)) h
 
 /-- **G3-03 over `process_slots`** (needs quorum positivity). -/
 theorem processSlots_pendingReferencesInRange
@@ -379,9 +379,9 @@ theorem parent_references_exitedHaveNoPending {ctx : Context} {s s1 : GloasState
       (ExitedHaveNoPending s → ExitedHaveNoPending x) := by
     rcases hx with ⟨idx, hset⟩ | ⟨hv, rfl, _, _⟩ | rfl
     · obtain ⟨hb, hr, hp⟩ := settle_references_pendingBalance hset
-      exact ⟨hr, exitedHaveNoPending_of hb (fun i => (hp i).le)⟩
+      exact ⟨hr, exitedHaveNoPending_of hb (fun i => Jaune.Eq.le (hp i))⟩
     · obtain ⟨b, hb, hfar⟩ := hA hv
-      refine ⟨fun hr => references_transfer (s := s) (s' := directAppend s) (le_refl _) (fun w hw => ?_)
+      refine ⟨fun hr => references_transfer (s := s) (s' := directAppend s) (Jaune.le_refl _) (fun w hw => ?_)
         (fun j p hj hne => Or.inl ⟨p, hj, hne, rfl⟩) hr, fun hx4 i c hc hne => ?_⟩
       · simp only [directAppend, ProgressiveListOnSpine.push, Array.toList_push, List.mem_append,
           List.mem_singleton] at hw
@@ -474,7 +474,7 @@ theorem afterParent_references_exitedHaveNoPending {ctx : Context} {s1 s' : Gloa
   -- withdrawals: drop a prefix, registry kept with the same withdrawable epochs
   have t3 : (PendingReferencesInRange s2 → PendingReferencesInRange s3) ∧
       (ExitedHaveNoPending s2 → ExitedHaveNoPending s3) := by
-    refine ⟨fun hr => references_transfer (le_of_eq w3.2.2.2.2.2.1.symm) (fun w hw => ?_)
+    refine ⟨fun hr => references_transfer (Jaune.le_of_eq w3.2.2.2.2.2.1.symm) (fun w hw => ?_)
       (fun j p hj hne => Or.inl ⟨p, by rw [← hq3]; exact hj, hne, rfl⟩) hr, fun h4 i c hc hne => ?_⟩
     · rw [hk] at hw; exact Or.inl (List.mem_of_mem_drop hw)
     · have hi : i < s2.builders.toArray.size := by
@@ -531,7 +531,7 @@ theorem afterParent_references_exitedHaveNoPending {ctx : Context} {s1 s' : Gloa
   -- the operations: entries kept, emptied, or reweighted
   have t7 : (PendingReferencesInRange s6 → PendingReferencesInRange s7) ∧
       (ExitedHaveNoPending s6 → ExitedHaveNoPending s7) := by
-    refine ⟨fun hr => references_transfer (le_of_eq (congrArg (·.toArray.size) c7.1).symm)
+    refine ⟨fun hr => references_transfer (Jaune.le_of_eq (congrArg (·.toArray.size) c7.1).symm)
       (fun w hw => Or.inl (by rw [← hw7]; exact hw)) (fun j p hj hne => ?_) hr,
       exitedHaveNoPending_of c7.1 (fun i => ?_)⟩
     · rcases hp7 j with e | e | ⟨p0, p1, hp0, hp1, hst, _⟩
@@ -546,7 +546,7 @@ theorem afterParent_references_exitedHaveNoPending {ctx : Context} {s1 s' : Gloa
       have := pendingPaymentBalance_le_of_entries (a := s6.builder_pending_payments) (b := s7.builder_pending_payments)
         (fun j x y hx hy i => by
           rcases hp7 j with e | e | ⟨p0, p1, hp0, hp1, hst, _⟩
-          · rw [e, hx] at hy; cases hy; exact le_refl _
+          · rw [e, hx] at hy; cases hy; exact Jaune.le_refl _
           · rw [e] at hy; cases hy; rw [withdrawalAmount_empty]; exact Nat.zero_le _
           · rw [hx] at hp0; cases hp0; rw [hy] at hp1; cases hp1; rw [hst.1]) i
       omega

@@ -822,7 +822,7 @@ infinity cases are handled by the existing exceptional branches.  Recovery
 performs one affine normalization after the loop.
 -/
 
-private def jointMulLoop
+def jointMulLoop
     (rPoint gPoint : Point)
     (rgPoint : EllipticCurve.Jacobian.Point CoordinateField) :
     Nat → Nat → Nat → EllipticCurve.Jacobian.Point CoordinateField

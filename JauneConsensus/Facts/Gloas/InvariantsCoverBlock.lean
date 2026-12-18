@@ -156,14 +156,14 @@ theorem parent_PendingBalanceReferencesExited (hspe : 2 ≤ P.SLOTS_PER_EPOCH) {
   have px : PendingBalanceReferencesExited x := by
     rcases hx with ⟨idx, hset⟩ | ⟨hv, rfl, hc1, hc2⟩ | rfl
     · obtain ⟨hb, hr, hp⟩ := settle_references_pendingBalance hset
-      refine ⟨fun i c hc => ?_, hr g3, exitedHaveNoPending_of hb (fun i => (hp i).le) g4⟩
+      refine ⟨fun i c hc => ?_, hr g3, exitedHaveNoPending_of hb (fun i => Jaune.Eq.le (hp i)) g4⟩
       rw [hb] at hc; rw [hp]; exact pendingBalanceLe_of_covered g5 i c hc
     · obtain ⟨b, hb, hfar⟩ := hA hv
       have hnone : bidIndex s = none := by
         simp only [bidIndex, g8.1, hc1, hc2, ↓reduceIte]
       have hnl : ¬ BidLive s := by
         rintro ⟨_, _, hk, _⟩; rw [hnone] at hk; cases hk
-      refine ⟨fun i c hc => ?_, references_transfer (s := s) (s' := directAppend s) (le_refl _)
+      refine ⟨fun i c hc => ?_, references_transfer (s := s) (s' := directAppend s) (Jaune.le_refl _)
         (fun w hw => ?_) (fun j p hj hne => Or.inl ⟨p, hj, hne, rfl⟩) g3, fun i c hc hne => ?_⟩
       · change s.builders.toArray[i]? = some c at hc
         rw [directAppend_pendingBalance]
@@ -349,14 +349,14 @@ theorem operations_cover {s s' : GloasState P} (h : OperationsRelation s s') (i 
       s'.builder_pending_payments.toArray[j]? = some y → withdrawalAmount i y.withdrawal ≤ withdrawalAmount i x.withdrawal := by
     intro j x y hx hy
     rcases hp j with e | e | ⟨p0, p1, hp0, hp1, hst, _⟩
-    · rw [e, hx] at hy; cases hy; exact le_refl _
+    · rw [e, hx] at hy; cases hy; exact Jaune.le_refl _
     · rw [e] at hy; cases hy; rw [withdrawalAmount_empty]; exact Nat.zero_le _
     · rw [hx] at hp0; cases hp0; rw [hy] at hp1; cases hp1; rw [hst.1]
   have hpP : pendingPaymentBalance s'.builder_pending_payments.toArray.toList i ≤
       pendingPaymentBalance s.builder_pending_payments.toArray.toList i :=
     pendingPaymentBalance_le_of_entries (fun j x y hx hy i' => by
       rcases hp j with e | e | ⟨p0, p1, hp0, hp1, hst, _⟩
-      · rw [e, hx] at hy; cases hy; exact le_refl _
+      · rw [e, hx] at hy; cases hy; exact Jaune.le_refl _
       · rw [e] at hy; cases hy; rw [withdrawalAmount_empty]; exact Nat.zero_le _
       · rw [hx] at hp0; cases hp0; rw [hy] at hp1; cases hp1; rw [hst.1]) i
   have hbi : bidIndex s' = bidIndex s := by

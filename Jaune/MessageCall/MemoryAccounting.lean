@@ -12,6 +12,8 @@ return-data width bound.
 
 namespace Jaune
 
+open Jaune
+
 /-- A copy into a prepaid window does not expand memory. Empty copies need
 no restriction on their index. (`Mem.write_size_of_prepaid` restated over `Memory`.) -/
 theorem Memory.write_size_of_prepaid (mem : Memory) (index : Nat) (bytes : Bytes)

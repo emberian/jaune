@@ -290,7 +290,7 @@ theorem prefix_PendingBalanceReferencesExited {ctx : Context} {s a : Gloas.Beaco
   have px : PendingBalanceReferencesExited x := by
     rcases hx with ⟨idx, hset⟩ | ⟨hv, rfl, hc1, hc2⟩ | rfl
     · obtain ⟨hb, hr, hp⟩ := settle_references_pendingBalance hset
-      refine ⟨fun i c hc => ?_, hr g3, exitedHaveNoPending_of hb (fun i => (hp i).le) g4⟩
+      refine ⟨fun i c hc => ?_, hr g3, exitedHaveNoPending_of hb (fun i => Jaune.Eq.le (hp i)) g4⟩
       rw [hb] at hc; rw [hp]; exact pendingBalanceLe_of_covered g5 i c hc
     · obtain ⟨b, hb, hfar⟩ := hA hv
       have hnone : bidIndex s = none := by

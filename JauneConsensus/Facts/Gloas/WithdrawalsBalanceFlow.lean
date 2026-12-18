@@ -25,6 +25,7 @@ Function-level parts of statements.md B5 ("where builder balance goes") and its 
 namespace JauneConsensus.Facts.Gloas
 
 open JauneConsensus JauneConsensus.Facts
+open scoped Jaune
 
 variable {P : Preset}
 
@@ -94,7 +95,7 @@ theorem mask_or_flag (i : ℕ) (h : i < 2 ^ 40) : (i ||| 2 ^ 40) &&& (2 ^ 64 - 1
   · by_cases hk2 : k < 64
     · simp [hk2, Ne.symm hk]
     · have : i.testBit k = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le h (Nat.pow_le_pow_right (by omega) (by omega)))
+        Nat.testBit_lt_two_pow (Jaune.lt_of_lt_of_le h (Nat.pow_le_pow_right (by omega) (by omega)))
       simp [this, hk2, Ne.symm hk]
 
 /-- A withdrawal routed to builder `bi` (statements.md B5(i)'s filter):
@@ -153,7 +154,7 @@ private theorem eq_or_flag_of_mask {v i : ℕ} (hv : v < 2 ^ 64) (hb : v &&& 2 ^
   · by_cases hk2 : k < 64
     · simp [hk2, hk]
     · have : v.testBit k = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le hv (Nat.pow_le_pow_right (by omega) (by omega)))
+        Nat.testBit_lt_two_pow (Jaune.lt_of_lt_of_le hv (Nat.pow_le_pow_right (by omega) (by omega)))
       simp [this, hk]
 
 theorem isBuilderIndex_of_routes {bi : U64} {w : Withdrawal} (h : Routes bi w) :
@@ -294,7 +295,7 @@ theorem applyWithdrawals_builder_balance {st st' : Gloas.BeaconState P} {ws : Ar
     ∃ b', st'.builders.toArray[bi.toNat]? = some b' ∧ b' = { b with balance := b'.balance } ∧
       b'.balance.toNat + routedSum bi ws.toList = b.balance.toNat := by
   have hbi : bi.toNat < 2 ^ 40 :=
-    lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb).1 buildersBound
+    Jaune.lt_of_lt_of_le (Array.getElem?_eq_some_iff.mp hb).1 buildersBound
   unfold Gloas.applyWithdrawals at h
   simp only [bind, Except.bind, pure, Except.pure] at h
   split at h

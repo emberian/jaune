@@ -616,7 +616,7 @@ theorem pendingDepositsLoop_fate {ctx : Context} {nextEpoch avail : U64} {finali
   | nil =>
     intro acc out h
     cases h
-    exact ⟨0, [], [], le_refl _, .nil, rfl, by simp, rfl, fun hk => absurd hk (by simp)⟩
+    exact ⟨0, [], [], Jaune.le_refl _, .nil, rfl, by simp, rfl, fun hk => absurd hk (by simp)⟩
   | cons d ds ih =>
     intro acc out h
     rw [pendingDepositsLoop] at h

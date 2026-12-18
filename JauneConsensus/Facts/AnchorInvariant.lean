@@ -109,11 +109,11 @@ theorem Preservation.anchor {f f' : ConsensusFork} {st : BeaconState P f} {st' :
     (h : Preservation st st') (hI : AnchorInvariant st) : AnchorInvariant st' := h.2 hI
 
 theorem Preservation.refl (st : BeaconState P f) : Preservation st st :=
-  ⟨⟨le_refl _, fun _ v v' h1 h2 => by rw [h1] at h2; cases h2; exact CredentialKeep.refl v⟩, id⟩
+  ⟨⟨Jaune.le_refl _, fun _ v v' h1 h2 => by rw [h1] at h2; cases h2; exact CredentialKeep.refl v⟩, id⟩
 
 theorem Preservation.trans {f1 f2 f3 : ConsensusFork} {s1 : BeaconState P f1} {s2 : BeaconState P f2}
     {s3 : BeaconState P f3} (h1 : Preservation s1 s2) (h2 : Preservation s2 s3) : Preservation s1 s3 := by
-  refine ⟨⟨le_trans h1.1.1 h2.1.1, ?_⟩, fun h => h2.2 (h1.2 h)⟩
+  refine ⟨⟨Jaune.le_trans h1.1.1 h2.1.1, ?_⟩, fun h => h2.2 (h1.2 h)⟩
   intro j u w hu hw
   obtain ⟨v, hv⟩ := getElem?_some_of_le h1.1.1 hu
   exact (h1.1.2 j u v hu hv).trans (h2.1.2 j v w hv hw)
@@ -172,7 +172,7 @@ theorem pendingStep_same {st st' : BeaconState P f}
 
 theorem validatorRelation_same {f f' : ConsensusFork} {st : BeaconState P f} {st' : BeaconState P f'}
     (h : st'.validators.toArray = st.validators.toArray) : ValidatorRelation st st' := by
-  refine ⟨le_of_eq (by rw [h]), fun j v' hv' => .inl ⟨v', ?_, CredentialKeep.refl _, id⟩⟩
+  refine ⟨Jaune.le_of_eq (by rw [h]), fun j v' hv' => .inl ⟨v', ?_, CredentialKeep.refl _, id⟩⟩
   rw [← h]; exact hv'
 
 theorem validatorRelation_set {st st' : BeaconState P f} {base : Array Validator} {i : Nat} {v v' : Validator}
@@ -181,7 +181,7 @@ theorem validatorRelation_set {st st' : BeaconState P f} {base : Array Validator
     (hv : st.validators.toArray[i]? = some v) (hk : CredentialKeep v v') (hx : ExitOk v → ExitOk v') :
     ValidatorRelation st st' := by
   subst hbase
-  refine ⟨le_of_eq (by rw [h, Array.size_set]), fun j w hw => .inl ?_⟩
+  refine ⟨Jaune.le_of_eq (by rw [h, Array.size_set]), fun j w hw => .inl ?_⟩
   rw [h, Array.getElem?_set] at hw
   by_cases hj : i = j
   · subst hj
@@ -200,7 +200,7 @@ theorem validatorRelation_push {f f' : ConsensusFork} {st : BeaconState P f} {st
   · subst hj
     simp only [if_true] at hw
     cases hw
-    exact .inr ⟨Array.getElem?_eq_none (le_refl _), hx⟩
+    exact .inr ⟨Array.getElem?_eq_none (Jaune.le_refl _), hx⟩
   · simp only [hj, if_false] at hw
     exact .inl ⟨w, hw, CredentialKeep.refl _, id⟩
 

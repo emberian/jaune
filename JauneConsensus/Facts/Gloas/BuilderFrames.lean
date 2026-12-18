@@ -480,13 +480,13 @@ theorem processBuilderDepositRequest_at {ctx : Context} {st st' : JauneConsensus
   obtain ⟨hpre, hbad, htop, hreg⟩ := classifyBuilderDeposit_effect hco h
   obtain ⟨_, htopm, _, hregm⟩ := classifyBuilderDeposit_meaning hco
   cases o with
-  | ignoredPrefix => have := hpre rfl; subst this; exact ⟨hslot, le_refl _, Or.inl rfl⟩
-  | ignoredBadSignature => have := hbad rfl; subst this; exact ⟨hslot, le_refl _, Or.inl rfl⟩
+  | ignoredPrefix => have := hpre rfl; subst this; exact ⟨hslot, Jaune.le_refl _, Or.inl rfl⟩
+  | ignoredBadSignature => have := hbad rfl; subst this; exact ⟨hslot, Jaune.le_refl _, Or.inl rfl⟩
   | topUp j a reset =>
     obtain ⟨_, _, ha, hres⟩ := (htopm j a reset).mp rfl
     subst ha
     obtain ⟨c, c', hc, hc', hsz, hne, hpk, _, _, _, hbal, _, hres2, _⟩ := htop j r.amount reset rfl
-    refine ⟨hslot, le_of_eq hsz.symm, ?_⟩
+    refine ⟨hslot, Jaune.le_of_eq hsz.symm, ?_⟩
     by_cases hij : i = j
     · subst hij
       obtain ⟨b0, hb0, hr⟩ := hres

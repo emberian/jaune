@@ -579,7 +579,7 @@ theorem U128.toNat_overflow {x y : U128} :
   by_cases h : x.toNat + y.toNat < 2 ^ 128
   · rw [Nat.lowBits_eq_of_lt h]
     apply iff_of_false <;> omega
-  · rw [_root_.not_lt] at h; apply iff_of_true _ h
+  · rw [Jaune.not_lt] at h; apply iff_of_true _ h
     have x_lt := @U128.toNat_lt x
     have y_lt := @U128.toNat_lt y
     rw [Nat.lowBits, Nat.add_mod_eq_add_sub x_lt y_lt h]

@@ -40,7 +40,7 @@ theorem prepareCall.step_memoryAccounted (ctx : CallContext) (s : Frame.State) (
   split
   · apply outcome_memory
     refine Walk.bind (Frame.State.push_memoryPotential _ ?_) ?_
-    · exact (refund_potential s gas).le.trans h
+    · exact (Jaune.Eq.le (refund_potential s gas)).trans h
     · intro _ hs; exact hs
   · exact ⟨h, hw⟩
 
@@ -54,7 +54,7 @@ theorem prepareCreate.step_memoryAccounted (ctx : CallContext) (s : Frame.State)
     change s.gasLeft - except64th s.gasLeft + s.machine.stateGas.spilled + s.machine.stateGas.committedSpill + calculateMemoryGasCost s.memory.size + except64th s.gasLeft = s.gasLeft + s.machine.stateGas.spilled + s.machine.stateGas.committedSpill + calculateMemoryGasCost s.memory.size
     omega
   have held : Machine.memoryPotential (s.withGasLeft (s.gasLeft - except64th s.gasLeft)).machine ≤ n :=
-    (Nat.le_add_right _ _).trans (hgrant.le.trans h)
+    (Nat.le_add_right _ _).trans ((Jaune.Eq.le hgrant).trans h)
   unfold prepareCreate.step
   apply outcome_memory
   refine Walk.bind (Walk.assert (H := fun s => Machine.memoryPotential s.machine ≤ n) h) ?_
@@ -64,12 +64,12 @@ theorem prepareCreate.step_memoryAccounted (ctx : CallContext) (s : Frame.State)
   dsimp only
   split
   · refine Walk.bind (Frame.State.push_memoryPotential _ ?_) ?_
-    · exact (refund_potential _ _).le.trans (hgrant.le.trans h)
+    · exact (Jaune.Eq.le (refund_potential _ _)).trans ((Jaune.Eq.le hgrant).trans h)
     · intro _ hp; exact hp
   · split
     · refine Walk.bind (Frame.State.push_memoryPotential _ held) ?_
       intro _ hp; exact hp
-    · exact ⟨hgrant.le.trans h, True.intro⟩
+    · exact ⟨(Jaune.Eq.le hgrant).trans h, True.intro⟩
 
 
 private theorem charge_create_memory (s : Frame.State) (i l base extra n : Nat)
@@ -166,7 +166,7 @@ private theorem refund_failed_call {s : Frame.State} {n grant : Nat}
     exact hp.trans ((Nat.le_add_right _ _).trans h)
   | ok t =>
     rw [he] at hp
-    exact (refund_potential _ grant).le.trans ((Nat.add_le_add_right hp _).trans h)
+    exact (Jaune.Eq.le (refund_potential _ grant)).trans ((Nat.add_le_add_right hp _).trans h)
 
 
 local macro "call_charge" : tactic => `(tactic| (

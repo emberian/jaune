@@ -1165,7 +1165,7 @@ theorem U256.add_lt_iff_overflow (x y : U256) :
   by_cases h : x.toNat + y.toNat < 2 ^ 256
   · rw [Nat.lowBits_eq_of_lt h]
     apply iff_of_false <;> omega
-  · rw [_root_.not_lt] at h
+  · rw [Jaune.not_lt] at h
     apply iff_of_true _ h
     have hx := U256.toNat_lt x
     have hy := U256.toNat_lt y
@@ -1174,7 +1174,7 @@ theorem U256.add_lt_iff_overflow (x y : U256) :
 
 theorem U256.add_lt_iff_not_add_no_overflow (x y : U256) :
     x + y < x ↔ ¬U256.AddNoOverflow x y := by
-  rw [U256.add_lt_iff_overflow, U256.AddNoOverflow, _root_.not_lt]
+  rw [U256.add_lt_iff_overflow, U256.AddNoOverflow, Jaune.not_lt]
 
 def U256.rpowLoop (s c z x : U256) (n : Nat) : U256 :=
   if h : n = 0 then z

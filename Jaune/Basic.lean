@@ -5,7 +5,13 @@ import Std.Data.HashSet
 
 /-! Zero-Mathlib Lean 4 Core/Std compatibility shims. -/
 
-notation "ℕ" => Nat
+namespace Jaune
+
+open Jaune
+
+/-- `ℕ` for `Nat`, scoped to `Jaune` so that it does not overlap Mathlib's. -/
+scoped notation "ℕ" => Nat
+
 
 /-- Minimal `Preorder` typeclass (zero-Mathlib replacement). -/
 class Preorder (α : Type u) extends LE α, LT α where
@@ -179,17 +185,17 @@ theorem _root_.Nat.le.trans_lt {a b c : Nat} (h₁ : a ≤ b) (h₂ : b < c) : a
 theorem _root_.Nat.lt.trans {a b c : Nat} (h₁ : a < b) (h₂ : b < c) : a < c := Nat.lt_trans h₁ h₂
 theorem _root_.Nat.lt.le {a b : Nat} (h : a < b) : a ≤ b := Nat.le_of_lt h
 theorem not_not {p : Prop} : ¬ ¬ p ↔ p := ⟨Classical.byContradiction, fun hp hnp => hnp hp⟩
-abbrev _root_.Bool.and_eq_true_eq_eq_true_and_eq_true := @Bool.and_eq_true
-theorem _root_.Bool.eq_true_of_not_eq_false {b : Bool} (h : b ≠ false) : b = true := by
+abbrev Bool.and_eq_true_eq_eq_true_and_eq_true := @Bool.and_eq_true
+theorem Bool.eq_true_of_not_eq_false {b : Bool} (h : b ≠ false) : b = true := by
   cases b <;> simp_all
-theorem _root_.Eq.le {α : Type u} [Preorder α] {a b : α} (h : a = b) : a ≤ b := h ▸ le_refl a
-theorem _root_.Eq.trans_le {α : Type u} [Preorder α] {a b c : α} (h₁ : a = b) (h₂ : b ≤ c) : a ≤ c :=
+theorem Eq.le {α : Type u} [Preorder α] {a b : α} (h : a = b) : a ≤ b := h ▸ le_refl a
+theorem Eq.trans_le {α : Type u} [Preorder α] {a b c : α} (h₁ : a = b) (h₂ : b ≤ c) : a ≤ c :=
   h₁ ▸ h₂
-theorem _root_.Eq.trans_lt {α : Type u} [Preorder α] {a b c : α} (h₁ : a = b) (h₂ : b < c) : a < c :=
+theorem Eq.trans_lt {α : Type u} [Preorder α] {a b c : α} (h₁ : a = b) (h₂ : b < c) : a < c :=
   h₁ ▸ h₂
-theorem _root_.LE.le.trans_eq {α : Type u} [Preorder α] {a b c : α} (h₁ : a ≤ b) (h₂ : b = c) : a ≤ c :=
+theorem LE.le.trans_eq {α : Type u} [Preorder α] {a b c : α} (h₁ : a ≤ b) (h₂ : b = c) : a ≤ c :=
   h₂ ▸ h₁
-theorem _root_.LT.lt.trans_eq {α : Type u} [Preorder α] {a b c : α} (h₁ : a < b) (h₂ : b = c) : a < c :=
+theorem LT.lt.trans_eq {α : Type u} [Preorder α] {a b c : α} (h₁ : a < b) (h₂ : b = c) : a < c :=
   h₂ ▸ h₁
 
 instance _root_.Except.instDecidableEq {ε : Type u} {α : Type v} [DecidableEq ε] [DecidableEq α] :
@@ -204,23 +210,23 @@ instance _root_.Except.instDecidableEq {ε : Type u} {α : Type v} [DecidableEq 
     | isFalse h => isFalse fun h' => by cases h'; exact h rfl
   | .error _, .ok _ => isFalse fun h => by cases h
   | .ok _, .error _ => isFalse fun h => by cases h
-theorem _root_.Nat.strong_induction_on {p : Nat → Prop} (n : Nat)
+theorem Nat.strong_induction_on {p : Nat → Prop} (n : Nat)
     (h : ∀ n, (∀ m, m < n → p m) → p n) : p n := Nat.strongRecOn n h
 
-theorem _root_.List.replicate_add {α : Type u} (m n : Nat) (a : α) :
+theorem List.replicate_add {α : Type u} (m n : Nat) (a : α) :
     List.replicate (m + n) a = List.replicate m a ++ List.replicate n a := by
   induction m with
   | zero => simp
   | succ m ih => rw [Nat.succ_add, List.replicate_succ, List.replicate_succ, List.cons_append, ih]
 
-inductive _root_.List.Forall₂ {α : Type u} {β : Type v} (R : α → β → Prop) : List α → List β → Prop
+inductive List.Forall₂ {α : Type u} {β : Type v} (R : α → β → Prop) : List α → List β → Prop
   | nil : List.Forall₂ R [] []
   | cons {a b l₁ l₂} : R a b → List.Forall₂ R l₁ l₂ → List.Forall₂ R (a :: l₁) (b :: l₂)
 
-theorem _root_.List.nodup_singleton {α : Type u} (a : α) : [a].Nodup :=
+theorem List.nodup_singleton {α : Type u} (a : α) : [a].Nodup :=
   List.pairwise_singleton _ _
 
-theorem _root_.List.Nodup.getElem_inj_iff {α : Type u} {l : List α} (h : l.Nodup)
+theorem List.Nodup.getElem_inj_iff {α : Type u} {l : List α} (h : l.Nodup)
     {i j : Nat} {hi : i < l.length} {hj : j < l.length} : l[i] = l[j] ↔ i = j := by
   constructor
   · intro heq
@@ -231,7 +237,7 @@ theorem _root_.List.Nodup.getElem_inj_iff {α : Type u} {l : List α} (h : l.Nod
     · exact absurd heq.symm (hp j i hj hi hgt)
   · rintro rfl; rfl
 
-theorem _root_.List.inj_on_of_nodup_map {α : Type u} {β : Type v} {f : α → β} {l : List α}
+theorem List.inj_on_of_nodup_map {α : Type u} {β : Type v} {f : α → β} {l : List α}
     (h : (l.map f).Nodup) {x y : α} (hx : x ∈ l) (hy : y ∈ l) (heq : f x = f y) : x = y := by
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
   obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hy
@@ -240,7 +246,7 @@ theorem _root_.List.inj_on_of_nodup_map {α : Type u} {β : Type v} {f : α → 
       (by simpa using heq)
   subst hij; rfl
 
-theorem _root_.List.Subset.antisymm_of_pairwise {α : Type u} [LinearOrder α]
+theorem List.Subset.antisymm_of_pairwise {α : Type u} [LinearOrder α]
     {l₁ l₂ : List α} (h₁ : l₁.Pairwise (· < ·)) (h₂ : l₂.Pairwise (· < ·))
     (s₁ : l₁ ⊆ l₂) (s₂ : l₂ ⊆ l₁) : l₁ = l₂ := by
   induction l₁ generalizing l₂ with
@@ -274,7 +280,7 @@ theorem _root_.List.Subset.antisymm_of_pairwise {α : Type u} [LinearOrder α]
         · exact absurd ((List.pairwise_cons.mp h₂).1 x hx) (lt_irrefl x)
         · exact hx'
 
-theorem _root_.List.mem_of_mem_filter {α : Type u} {p : α → Bool} {a : α} {l : List α}
+theorem List.mem_of_mem_filter {α : Type u} {p : α → Bool} {a : α} {l : List α}
     (h : a ∈ l.filter p) : a ∈ l := (List.mem_filter.mp h).1
 
 /-- Minimal equivalence type (zero-Mathlib replacement for `Equiv`). -/
@@ -284,7 +290,7 @@ structure Equiv (α : Sort u) (β : Sort v) where
   left_inv : ∀ x, invFun (toFun x) = x
   right_inv : ∀ y, toFun (invFun y) = y
 
-infixl:25 " ≃ " => Equiv
+scoped infixl:25 " ≃ " => Equiv
 
 theorem Equiv.injective {α : Sort u} {β : Sort v} (e : α ≃ β) {x y : α}
     (h : e.toFun x = e.toFun y) : x = y := by
@@ -295,26 +301,26 @@ theorem congr_arg₂ {α : Sort u} {β : Sort v} {γ : Sort w} (f : α → β �
   hx ▸ hy ▸ rfl
 
 /-- Batteries-compatible `List.takeD`: take `n` elements, right-padding with `d`. -/
-def _root_.List.takeD {α : Type u} : Nat → List α → α → List α
+def List.takeD {α : Type u} : Nat → List α → α → List α
   | 0, _, _ => []
-  | n + 1, l, d => l.headD d :: l.tail.takeD n d
+  | n + 1, l, d => l.headD d :: List.takeD n l.tail d
 
-@[simp] theorem _root_.List.takeD_zero {α : Type u} (xs : List α) (d : α) :
+@[simp] theorem List.takeD_zero {α : Type u} (xs : List α) (d : α) :
     xs.takeD 0 d = [] := rfl
 
-@[simp] theorem _root_.List.takeD_succ {α : Type u} (n : Nat) (xs : List α) (d : α) :
+@[simp] theorem List.takeD_succ {α : Type u} (n : Nat) (xs : List α) (d : α) :
     xs.takeD (n + 1) d = xs.headD d :: xs.tail.takeD n d := rfl
 
-@[simp] theorem _root_.List.length_takeD {α : Type u} (n : Nat) (xs : List α) (d : α) :
+@[simp] theorem List.length_takeD {α : Type u} (n : Nat) (xs : List α) (d : α) :
     (xs.takeD n d).length = n := by
   induction n generalizing xs with
   | zero => rfl
   | succ n ih => simp [List.takeD, ih]
 
-theorem _root_.List.takeD_length {α : Type u} (n : Nat) (xs : List α) (d : α) :
+theorem List.takeD_length {α : Type u} (n : Nat) (xs : List α) (d : α) :
     (xs.takeD n d).length = n := List.length_takeD n xs d
 
-theorem _root_.List.takeD_eq_take {α : Type u} {n : Nat} {xs : List α} (d : α)
+theorem List.takeD_eq_take {α : Type u} {n : Nat} {xs : List α} (d : α)
     (h : n ≤ xs.length) : xs.takeD n d = xs.take n := by
   induction n generalizing xs with
   | zero => rfl
@@ -326,17 +332,17 @@ theorem _root_.List.takeD_eq_take {α : Type u} {n : Nat} {xs : List α} (d : α
       exact ih (by simpa using h)
 
 /-- Batteries-compatible `List.Forall`. -/
-def _root_.List.Forall {α : Type u} (p : α → Prop) : List α → Prop
+def List.Forall {α : Type u} (p : α → Prop) : List α → Prop
   | [] => True
   | x :: xs => p x ∧ List.Forall p xs
 
-@[simp] theorem _root_.List.forall_nil {α : Type u} (p : α → Prop) :
+@[simp] theorem List.forall_nil {α : Type u} (p : α → Prop) :
     List.Forall p [] ↔ True := Iff.rfl
 
-@[simp] theorem _root_.List.forall_cons {α : Type u} (p : α → Prop) (x : α) (xs : List α) :
+@[simp] theorem List.forall_cons {α : Type u} (p : α → Prop) (x : α) (xs : List α) :
     List.Forall p (x :: xs) ↔ p x ∧ List.Forall p xs := Iff.rfl
 
-theorem _root_.List.length_dropWhile_le {α : Type u} (p : α → Bool) (xs : List α) :
+theorem List.length_dropWhile_le {α : Type u} (p : α → Bool) (xs : List α) :
     (xs.dropWhile p).length ≤ xs.length := by
   induction xs with
   | nil => simp
@@ -345,12 +351,12 @@ theorem _root_.List.length_dropWhile_le {α : Type u} (p : α → Bool) (xs : Li
     cases p x <;> simp <;> omega
 
 /-- Minimal `List.IsChain` (zero-Mathlib replacement). -/
-inductive _root_.List.IsChain {α : Type u} (R : α → α → Prop) : List α → Prop
+inductive List.IsChain {α : Type u} (R : α → α → Prop) : List α → Prop
   | nil : List.IsChain R []
   | singleton (a : α) : List.IsChain R [a]
   | cons_cons {a b : α} {l : List α} : R a b → List.IsChain R (b :: l) → List.IsChain R (a :: b :: l)
 
-def _root_.List.decidableIsChain {α : Type u} (R : α → α → Prop) [DecidableRel R] :
+def List.decidableIsChain {α : Type u} (R : α → α → Prop) [DecidableRel R] :
     ∀ l : List α, Decidable (List.IsChain R l)
   | [] => isTrue .nil
   | [_] => isTrue (.singleton _)
@@ -360,10 +366,10 @@ def _root_.List.decidableIsChain {α : Type u} (R : α → α → Prop) [Decidab
     | isFalse h1, _ => isFalse fun h => by cases h; exact h1 ‹_›
     | _, isFalse h2 => isFalse fun h => by cases h; exact h2 ‹_›
 
-instance _root_.List.instDecidableIsChain {α : Type u} (R : α → α → Prop) [DecidableRel R]
-    (l : List α) : Decidable (List.IsChain R l) := _root_.List.decidableIsChain R l
+instance List.instDecidableIsChain {α : Type u} (R : α → α → Prop) [DecidableRel R]
+    (l : List α) : Decidable (List.IsChain R l) := List.decidableIsChain R l
 
-theorem _root_.List.isChain_iff_getElem {α : Type u} {R : α → α → Prop} {l : List α} :
+theorem List.isChain_iff_getElem {α : Type u} {R : α → α → Prop} {l : List α} :
     l.IsChain R ↔ ∀ i (hi : i + 1 < l.length), R l[i] l[i + 1] := by
   induction l with
   | nil =>
@@ -388,7 +394,7 @@ theorem _root_.List.isChain_iff_getElem {α : Type u} {R : α → α → Prop} {
         refine .cons_cons (h 0 (by simp)) (ih.mpr fun i hi => ?_)
         exact h (i + 1) (by simpa using hi)
 
-theorem _root_.List.IsChain.suffix {α : Type u} {R : α → α → Prop} {l₁ l₂ : List α}
+theorem List.IsChain.suffix {α : Type u} {R : α → α → Prop} {l₁ l₂ : List α}
     (h : l₂.IsChain R) (hs : l₁ <:+ l₂) : l₁.IsChain R := by
   obtain ⟨pre, rfl⟩ := hs
   rw [List.isChain_iff_getElem] at h ⊢
@@ -396,7 +402,7 @@ theorem _root_.List.IsChain.suffix {α : Type u} {R : α → α → Prop} {l₁ 
   have h' := h (pre.length + i) (by simp; omega)
   simpa [List.getElem_append_right, Nat.add_assoc] using h'
 
-theorem _root_.List.IsChain.append {α : Type u} {R : α → α → Prop} {l₁ l₂ : List α}
+theorem List.IsChain.append {α : Type u} {R : α → α → Prop} {l₁ l₂ : List α}
     (h₁ : l₁.IsChain R) (h₂ : l₂.IsChain R)
     (hlink : ∀ x ∈ l₁.getLast?, ∀ y ∈ l₂.head?, R x y) : (l₁ ++ l₂).IsChain R := by
   rw [List.isChain_iff_getElem] at h₁ h₂ ⊢
@@ -426,7 +432,6 @@ theorem _root_.List.IsChain.append {α : Type u} {R : α → α → Prop} {l₁ 
       simpa [List.getElem_append_right hge,
         List.getElem_append_right (by omega : l₁.length ≤ i + 1), hidx] using h2
 
-namespace Jaune
 
 open Jaune _root_.List _root_.Nat
 

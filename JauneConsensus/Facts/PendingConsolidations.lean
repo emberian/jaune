@@ -175,7 +175,7 @@ theorem pendingConsolidationsLoop_fate {nextEpoch : U64} :
   | nil =>
     intro s n out h
     cases h
-    exact ⟨0, le_refl _, .nil _ _, rfl, fun hk => absurd hk (by simp)⟩
+    exact ⟨0, Jaune.le_refl _, .nil _ _, rfl, fun hk => absurd hk (by simp)⟩
   | cons pc pcs ih =>
     intro s n out h
     rw [pendingConsolidationsLoop] at h

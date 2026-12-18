@@ -59,7 +59,7 @@ private theorem pushZero_bound (ctx : CallContext) (s : Frame.State) {n : Nat}
   apply Walk.bind (Frame.State.push_gas 0 h.le)
   intro u hu
   apply done_bound
-  exact hu.trans_lt h
+  exact Jaune.Eq.trans_lt hu h
 
 private theorem restoreChildGas_measure (s : Frame.State) (gas reservoir : Nat) :
     (s.restoreChildGas gas reservoir).machine.gasMeasure = s.machine.gasMeasure + gas := by
